@@ -4,7 +4,7 @@
 
 ## 一次性配置
 
-1. 在 ECS 的 `/root/annie-deploy` 安装 `annie-infra` 中的前端镜像 Compose 配置和 `deploy-frontend-image.sh`。用该仓库的 `scripts/cloud-assistant-frontend-release.sh` 安装 root 所有、仅 root 可修改的 `/usr/local/sbin/annie-frontend-release`。部署脚本、Compose 配置和上级目录也需由 root 控制。
+1. 在部署主机的 `/root/annie-deploy` 准备由服务器运维方管理的 `docker-compose.yml` 和 `docker-compose.frontend-image.yml`。Docker Compose v2 需支持 `!reset` 合并语法和 `up --wait`。将本仓库的 [镜像发布脚本](../scripts/deploy-frontend-image.sh) 安装到 `/root/annie-deploy/scripts/deploy-frontend-image.sh`，将 [云助手入口脚本](../scripts/cloud-assistant-frontend-release.sh) 安装为 `/usr/local/sbin/annie-frontend-release`。脚本、Compose 配置和上级目录均由 root 管理。
 2. 创建无 Docker 组权限、无 SSH 登录凭据的本地账号 `annie-release`。通过 `visudo` 给它授权运行一个固定入口。入口只接受单个 SHA-256 镜像摘要或 `rollback`，并由 root 身份执行下方限定的前端操作。
 
    ```sudoers
@@ -82,3 +82,5 @@
 - 发布时打开 **Actions → Deploy frontend to ECS → Run workflow**，选择 `main`，填入构建摘要中 `@` 后的 `sha256:…`。运行摘要保留摘要和云助手执行 ID，运行日志包含主机发布结果。
 - 回滚时在同一入口输入 `rollback`，恢复 ECS 保存的上一个前端镜像。需要指定更早版本时，直接填入该版本的已知摘要。
 - 若 GitHub 等待超时，使用运行摘要中的执行 ID 在云助手确认实际状态，再决定是否重试。取消 GitHub 运行后，也应检查已提交的云助手任务状态。
+
+ECS 只替换 Compose 项目 `annie-website` 中的 `frontend` 服务。发布脚本验证容器镜像 ID、本机健康接口，以及本机与公网 HTTPS 返回的构建入口和资源内容。验证失败时会尝试恢复发布前的镜像。保留部署主机上的 `.frontend-deploy` 记录和本地回滚镜像标签，整机操作与前端发布应错开。
