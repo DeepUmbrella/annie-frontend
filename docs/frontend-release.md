@@ -78,6 +78,7 @@
 
 ## 发布和回滚
 
+- 首次发布前，在 **Actions → Deploy frontend to ECS → Run workflow** 选择 `main`，保留默认值 `preflight`。GitHub 会获取阿里云临时凭证，并使用云助手 `DryRun` 检查请求参数、实例环境和命令权限。通过时，运行摘要会显示预检请求 ID。[云助手预检说明](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-invokecommand)
 - 发布时打开 **Actions → Deploy frontend to ECS → Run workflow**，选择 `main`，填入构建摘要中 `@` 后的 `sha256:…`。运行摘要保留摘要和云助手执行 ID，运行日志包含主机发布结果。
 - 回滚时在同一入口输入 `rollback`，恢复 ECS 保存的上一个前端镜像。需要指定更早版本时，直接填入该版本的已知摘要。
 - 若 GitHub 等待超时，使用运行摘要中的执行 ID 在云助手确认实际状态，再决定是否重试。取消 GitHub 运行后，也应检查已提交的云助手任务状态。

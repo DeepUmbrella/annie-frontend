@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'GHCR digest (sha256:...) or rollback'
+        description: 'preflight, a GHCR digest (sha256:...), or rollback'
         required: true
         type: string
+        default: preflight
 
 permissions: {}
 
@@ -34,8 +35,8 @@ jobs:
           OIDC_PROVIDER_ARN: ${{ vars.ALIYUN_OIDC_PROVIDER_ARN }}
           DEPLOY_ROLE_ARN: ${{ vars.ALIYUN_FRONTEND_ROLE_ARN }}
         run: |
-          if [[ "$RELEASE" != rollback && ! "$RELEASE" =~ ^sha256:[a-f0-9]{64}$ ]]; then
-            echo 'Enter a sha256 digest from the image build summary, or rollback.' >&2
+          if [[ "$RELEASE" != preflight && "$RELEASE" != rollback && ! "$RELEASE" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo 'Enter preflight, a sha256 digest from the image build summary, or rollback.' >&2
             exit 1
           fi
           : "${ECS_REGION_ID:?Set ALIYUN_ECS_REGION_ID in the production environment}"
@@ -65,19 +66,35 @@ jobs:
           audience: sts.aliyuncs.com
           role-session-name: annie-frontend-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: Run and monitor the frontend release
+      - name: Check or run the frontend release
         shell: bash
         env:
           ECS_REGION_ID: ${{ vars.ALIYUN_ECS_REGION_ID }}
           ECS_INSTANCE_ID: ${{ vars.ALIYUN_ECS_INSTANCE_ID }}
           ECS_COMMAND_ID: ${{ vars.ALIYUN_FRONTEND_COMMAND_ID }}
         run: |
+          repeat_mode=Once
+          if [[ "$RELEASE" == preflight ]]; then
+            repeat_mode=DryRun
+          fi
           parameters=$(jq -nc --arg release "$RELEASE" '{release: $release}')
-          response=$(aliyun ecs InvokeCommand \
+          response=$(timeout 45s aliyun ecs InvokeCommand \
             --region "$ECS_REGION_ID" --RegionId "$ECS_REGION_ID" \
             --InstanceId.1 "$ECS_INSTANCE_ID" --CommandId "$ECS_COMMAND_ID" \
-            --Parameters "$parameters" --RepeatMode Once --Username annie-release \
+            --Parameters "$parameters" --RepeatMode "$repeat_mode" --Username annie-release \
             --WorkingDir / --Timeout 600 --ClientToken "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")
+
+          if [[ "$repeat_mode" == DryRun ]]; then
+            if ! request_id=$(jq -er 'objects | select(has("Code") | not) | .RequestId | strings | select(test("^[A-Za-z0-9-]+$"))' \
+              <<< "$response"); then
+              echo 'Cloud Assistant preflight did not return a valid request ID.' >&2
+              exit 1
+            fi
+            printf '### ECS release preflight passed\n\n- Request ID: `%s`\n' \
+              "$request_id" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           invoke_id=$(jq -er '.InvokeId | select(test("^t-[a-zA-Z0-9]+$"))' <<< "$response")
           printf 'ECS invocation: %s\n' "$invoke_id"
           printf '### ECS frontend release\n\n- Release: `%s`\n- Invocation: `%s`\n' \
