@@ -1,25 +1,15 @@
 import { Button, Empty, Input, List, message, Spin } from 'antd';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import PageHero from '../components/common/PageHero';
 import GlassCard from '../components/common/GlassCard';
 import Section from '../components/common/Section';
 import { streamChatMessage, getErrorMessage } from '../lib/chatStream';
-import { createChatSession, getChatSessions } from '../service/chatService';
+import { createChatSession, getChatSessions, type ChatMessage, type ChatSession } from '../service/chatService';
+import type { RootState } from '../store';
 
-type ChatMessage = {
-  id: string;
-  role: 'USER' | 'ASSISTANT';
-  content: string;
-  createdAt: string;
-};
-
-type ChatSession = {
-  id: string;
-  title?: string;
-  messages: ChatMessage[];
-};
-
-const Chat = () => {
+const ChatWorkspace = ({ token }: { token: string | null }) => {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,29 +19,21 @@ const Chat = () => {
   const [streamingText, setStreamingText] = useState('');
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  const token = useMemo(() => localStorage.getItem('token'), []);
-
-  const fetchSessions = async () => {
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const response = await getChatSessions();
-      setSessions(response.data);
-      if (!activeSessionId && response.data.length > 0) {
-        setActiveSessionId(response.data[0].id);
-      }
-    } catch (error) {
-      console.error('Failed to load chat sessions:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    void fetchSessions();
+    let cancelled = false;
+    getChatSessions()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setSessions(data);
+        setActiveSessionId((previous) => previous ?? data[0]?.id ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) message.error('无法加载会话，请稍后重试');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
 
   const activeSession = sessions.find((session) => session.id === activeSessionId) || null;
@@ -61,19 +43,18 @@ const Chat = () => {
   }, [activeSession?.messages, streamingText]);
 
   const createSession = async () => {
-    if (!token) return;
     try {
       const response = await createChatSession({ title: `新会话 ${sessions.length + 1}` });
       const next = [response.data, ...sessions];
       setSessions(next);
       setActiveSessionId(response.data.id);
-    } catch (error: any) {
-      message.error(error.message || '创建会话失败');
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '创建会话失败');
     }
   };
 
   const sendMessage = async () => {
-    if (!token || !activeSessionId || !draft.trim() || sending) return;
+    if (!activeSessionId || !draft.trim() || sending) return;
     const content = draft.trim();
     setSending(true);
     setDraft('');
@@ -129,7 +110,8 @@ const Chat = () => {
             setStreamingText((prev) => prev + text);
           },
           onDone: (fullText) => {
-            if (!placeholderId) return;
+            const assistantId = placeholderId;
+            if (!assistantId) return;
             // Replace placeholder content with the full response
             setSessions((prev) =>
               prev.map((session) =>
@@ -137,7 +119,7 @@ const Chat = () => {
                   ? {
                       ...session,
                       messages: (session.messages || []).map((msg) =>
-                        msg.id === placeholderId ? { ...msg, content: fullText } : msg,
+                        msg.id === assistantId ? { ...msg, content: fullText } : msg,
                       ),
                     }
                   : session,
@@ -149,6 +131,7 @@ const Chat = () => {
           onError: (code, errMsg) => {
             const display = getErrorMessage(code, errMsg || '发送消息失败');
             message.error(display);
+            const assistantId = placeholderId;
             // Always remove optimistic user message. Remove placeholder assistant
             // message only when placeholderId is set (i.e. onStart fired before error).
             // When placeholderId is null the error arrived before the SSE stream started
@@ -162,7 +145,7 @@ const Chat = () => {
                       messages: (session.messages || []).filter(
                         (msg) =>
                           !msg.id.startsWith('optimistic-') &&
-                          (placeholderId === null || msg.id !== placeholderId),
+                          (assistantId === null || msg.id !== assistantId),
                       ),
                     }
                   : session,
@@ -173,8 +156,8 @@ const Chat = () => {
           },
         },
       );
-    } catch (error: any) {
-      message.error(error.message || '发送消息失败');
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '发送消息失败');
       // Clean up optimistic user message on total failure
       setSessions((prev) =>
         prev.map((session) =>
@@ -193,16 +176,6 @@ const Chat = () => {
       setSending(false);
     }
   };
-
-  if (!token) {
-    return (
-      <Section>
-        <GlassCard className="mx-auto max-w-3xl p-12 text-center">
-          <Empty description={<span className="text-white/72">请先登录后再使用对话功能</span>} />
-        </GlassCard>
-      </Section>
-    );
-  }
 
   return (
     <div>
@@ -299,6 +272,24 @@ const Chat = () => {
       </Section>
     </div>
   );
+};
+
+const Chat = () => {
+  const { status, user, token } = useSelector((state: RootState) => state.auth);
+  if (status === 'idle' || status === 'loading') {
+    return <Section><div className="flex justify-center py-12"><Spin /></div></Section>;
+  }
+  if (!user) {
+    return (
+      <Section>
+        <GlassCard className="mx-auto max-w-3xl p-12 text-center">
+          <Empty description={<span className="text-white/72">请先登录后再使用对话功能</span>} />
+          <Link className="text-annie-cyan" to="/login?returnTo=%2Fchat">前往登录</Link>
+        </GlassCard>
+      </Section>
+    );
+  }
+  return <ChatWorkspace key={user.id} token={token} />;
 };
 
 export default Chat;

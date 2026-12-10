@@ -29,14 +29,14 @@ export function getErrorMessage(code: string, fallback: string): string {
  * the appropriate callbacks as events arrive.
  *
  * @param sessionId  The chat session ID
- * @param token      Auth token (Bearer)
+ * @param token      Legacy bearer token, or null for a cookie session
  * @param message    The user's message
  * @param callbacks  Event handlers
  * @returns The underlying AbortController so callers can cancel the stream
  */
 export function streamChatMessage(
   sessionId: string,
-  token: string,
+  token: string | null,
   message: string,
   callbacks: StreamCallbacks,
 ): AbortController {
@@ -46,10 +46,11 @@ export function streamChatMessage(
 
   fetch(url, {
     method: 'POST',
+    credentials: token ? 'same-origin' : 'include',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ message }),
     signal: controller.signal,

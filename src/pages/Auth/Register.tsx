@@ -10,18 +10,19 @@ const Register = () => {
   const dispatch = useDispatch<AppDispatch>();
   const [form] = Form.useForm();
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: { username: string; email: string; password: string }) => {
     try {
       await dispatch(registerAsync(values)).unwrap();
       message.success('注册成功！');
       navigate('/');
-    } catch (error: any) {
-      message.error(error.message || '注册失败');
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '注册失败');
     }
   };
 
   return (
     <AuthShell
+      mode="register"
       title="开始使用 Annie"
       description="创建账号，进入统一的 AI 产品体验。"
     >

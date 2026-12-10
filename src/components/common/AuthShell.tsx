@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
+import AuthEntry from './AuthEntry';
 
 interface AuthShellProps {
+  mode: 'login' | 'register';
   title: string;
   description: string;
   children: ReactNode;
 }
 
-const AuthShell = ({ title, description, children }: AuthShellProps) => {
+const AuthShell = ({ mode, title, description, children }: AuthShellProps) => {
   return (
     <div className="relative flex min-h-[calc(100vh-10rem)] items-center justify-center px-6 py-16">
       <div className="absolute inset-0 -z-10 bg-annie-hero opacity-70 blur-3xl" />
@@ -16,7 +18,7 @@ const AuthShell = ({ title, description, children }: AuthShellProps) => {
           <h1 className="mt-4 text-[2.5rem] font-semibold tracking-[-0.02em] text-white md:text-[3rem] lg:text-[3.5rem]">{title}</h1>
           <p className="mt-4 text-sm leading-7 text-white/68 md:text-base">{description}</p>
         </div>
-        {children}
+        <AuthEntry mode={mode}>{children}</AuthEntry>
       </div>
     </div>
   );

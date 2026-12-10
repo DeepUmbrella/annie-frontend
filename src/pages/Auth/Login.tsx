@@ -10,18 +10,19 @@ const Login = () => {
   const dispatch = useDispatch<AppDispatch>();
   const [form] = Form.useForm();
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: { email: string; password: string }) => {
     try {
       await dispatch(loginAsync(values)).unwrap();
       message.success('登录成功！');
       navigate('/');
-    } catch (error: any) {
-      message.error(error.message || '登录失败');
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '登录失败');
     }
   };
 
   return (
     <AuthShell
+      mode="login"
       title="欢迎回来"
       description="继续使用 Annie，连接你的知识、协作与自动化工作流。"
     >
