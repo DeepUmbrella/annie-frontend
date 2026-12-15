@@ -1,4 +1,8 @@
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../store';
+
 const Footer = () => {
+  const { provider, user } = useSelector((state: RootState) => state.auth);
   return (
     <footer className="border-t border-white/8 bg-slate-950/40">
       <div className="mx-auto grid max-w-8xl gap-10 px-6 py-12 text-sm text-annie-muted md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
@@ -34,6 +38,9 @@ const Footer = () => {
                 关于
               </a>
             </li>
+            {provider === 'casdoor' && !user && (
+              <li><a className="transition hover:text-white" href="/login?legacy=1">旧博客账号登录</a></li>
+            )}
           </ul>
         </div>
 

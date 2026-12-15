@@ -1,7 +1,8 @@
 import { Form, Input, Button, message } from 'antd';
-import { useNavigate, Link } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import type { AppDispatch } from '../../store';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import api from '../../service/api';
+import type { AppDispatch, RootState } from '../../store';
 import { loginAsync } from '../../slices/authSlice';
 import AuthShell from '../../components/common/AuthShell';
 
@@ -9,22 +10,30 @@ const Login = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const [form] = Form.useForm();
+  const [search] = useSearchParams();
+  const provider = useSelector((state: RootState) => state.auth.provider);
+  const oldAccount = provider === 'casdoor' && search.get('legacy') === '1';
 
   const handleSubmit = async (values: { email: string; password: string }) => {
     try {
+      if (oldAccount) {
+        await api.post('/auth/legacy-login', values);
+        window.location.replace('/');
+        return;
+      }
       await dispatch(loginAsync(values)).unwrap();
       message.success('登录成功！');
       navigate('/');
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '登录失败');
+      message.error(oldAccount ? '登录失败，请检查原博客邮箱和密码。已关联账号请使用统一登录。' : error instanceof Error ? error.message : '登录失败');
     }
   };
 
   return (
     <AuthShell
       mode="login"
-      title="欢迎回来"
-      description="继续使用 Annie，连接你的知识、协作与自动化工作流。"
+      title={oldAccount ? '旧账号登录' : '欢迎回来'}
+      description={oldAccount ? '仅适用于还未关联统一账号的博客用户。请使用原博客邮箱和密码。' : '继续使用 Annie，连接你的知识、协作与自动化工作流。'}
     >
       <Form
         form={form}
@@ -69,7 +78,9 @@ const Login = () => {
           </Button>
         </Form.Item>
 
-        <div className="text-center text-sm text-white/65">
+        {oldAccount ? (
+          <Link className="block text-center text-annie-cyan" to="/login">返回统一登录</Link>
+        ) : <div className="text-center text-sm text-white/65">
           还没有账号？{' '}
           <Link 
             to="/register"
@@ -77,7 +88,7 @@ const Login = () => {
           >
             立即注册
           </Link>
-        </div>
+        </div>}
       </Form>
     </AuthShell>
   );

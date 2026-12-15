@@ -22,7 +22,8 @@ const AuthEntry = ({ mode, children }: AuthEntryProps) => {
   const [searchParams] = useSearchParams();
   const returnTo = getAuthReturnPath(searchParams.get('returnTo'));
   const error = authErrors.get(searchParams.get('error') ?? '');
-  const startUrl = provider === 'casdoor' ? buildAuthStartUrl(mode, returnTo) : null;
+  const legacyLogin = mode === 'login' && searchParams.get('legacy') === '1';
+  const startUrl = provider === 'casdoor' && !legacyLogin ? buildAuthStartUrl(mode, returnTo) : null;
   const alternate = mode === 'login' ? 'register' : 'login';
 
   useEffect(() => {
@@ -44,10 +45,14 @@ const AuthEntry = ({ mode, children }: AuthEntryProps) => {
 
   if (provider === 'legacy') return children;
   if (user && !error) return <Navigate to={returnTo} replace />;
+  if (legacyLogin) return children;
 
   return (
     <div className="space-y-4">
       {error && <Alert title={error} type="error" showIcon />}
+      {searchParams.get('error') === 'account_link_required' && (
+        <Link className="block text-center text-annie-cyan" to="/login?legacy=1">使用原博客密码登录</Link>
+      )}
       <Button block href={startUrl ?? undefined} type="primary">
         {mode === 'login' ? '前往统一登录' : '前往统一注册'}
       </Button>
