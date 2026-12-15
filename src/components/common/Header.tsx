@@ -79,7 +79,7 @@ const Header = () => {
             </>
           ) : (
             <>
-              {provider === 'logto' && (
+              {provider === 'casdoor' && (
                 <>
                   <Link to="/login" className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-sm font-medium text-annie-cyan">登录</Link>
                   <Link to="/register" className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-sm font-medium text-white/85">注册</Link>
@@ -87,7 +87,7 @@ const Header = () => {
               )}
               <button
                 onClick={() => navigate('/contact')}
-                className={`${provider === 'logto' ? 'hidden sm:block' : ''} rounded-full border border-white/10 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/[0.12]`}
+                className={`${provider === 'casdoor' ? 'hidden sm:block' : ''} rounded-full border border-white/10 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/[0.12]`}
               >
                 关于
               </button>

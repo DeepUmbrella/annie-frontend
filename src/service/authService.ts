@@ -20,7 +20,7 @@ type LegacyAuthResult = { user: AuthUser; token: string };
 export async function getAuthProvider(): Promise<AuthProvider> {
   try {
     const { data } = await api.get<{ provider: AuthProvider }>('/auth/config', { timeout: 8000 });
-    if (data.provider === 'logto' || data.provider === 'legacy') return data.provider;
+    if (data.provider === 'casdoor' || data.provider === 'legacy') return data.provider;
     throw new Error('Unknown authentication provider.');
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 404) return 'legacy';

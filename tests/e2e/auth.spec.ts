@@ -20,7 +20,7 @@ test('统一登录和注册打开对应的服务端入口并保留返回页', as
   };
   await page.route('**/api/v1/auth/config', (route) => route.fulfill({
     headers: cors,
-    json: { provider: 'logto' },
+    json: { provider: 'casdoor' },
   }));
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({ status: 401, headers: cors }));
   await page.route(/\/api\/v1\/auth\/(login|register)\?/, (route) => route.fulfill({
@@ -61,7 +61,7 @@ test('统一登录会话支持资料、流式对话和退出', async ({ context,
   await page.addInitScript(() => localStorage.setItem('token', 'stale-legacy-token'));
   await page.route('**/api/v1/auth/config', (route) => route.fulfill({
     headers: cors,
-    json: { provider: 'logto' },
+    json: { provider: 'casdoor' },
   }));
 
   let signedIn = true;

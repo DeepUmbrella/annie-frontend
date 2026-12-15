@@ -10,13 +10,13 @@ const apiOrigin = trimTrailingSlash((import.meta.env.VITE_API_URL as string | un
 
 export const apiBaseUrl = `${apiOrigin}${API_PREFIX}`;
 
-export type AuthProvider = 'logto' | 'legacy';
+export type AuthProvider = 'casdoor' | 'legacy';
 
 let authProvider: AuthProvider | null = null;
 
 export function setAuthProvider(provider: AuthProvider) {
   authProvider = provider;
-  if (provider === 'logto') localStorage.removeItem('token');
+  if (provider === 'casdoor') localStorage.removeItem('token');
 }
 
 export function buildApiUrl(path: string): string {
@@ -29,7 +29,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  config.withCredentials = authProvider === 'logto';
+  config.withCredentials = authProvider === 'casdoor';
   if (authProvider !== 'legacy') return config;
 
   const token = localStorage.getItem('token');

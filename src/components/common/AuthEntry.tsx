@@ -22,7 +22,7 @@ const AuthEntry = ({ mode, children }: AuthEntryProps) => {
   const [searchParams] = useSearchParams();
   const returnTo = getAuthReturnPath(searchParams.get('returnTo'));
   const error = authErrors.get(searchParams.get('error') ?? '');
-  const startUrl = provider === 'logto' ? buildAuthStartUrl(mode, returnTo) : null;
+  const startUrl = provider === 'casdoor' ? buildAuthStartUrl(mode, returnTo) : null;
   const alternate = mode === 'login' ? 'register' : 'login';
 
   useEffect(() => {
