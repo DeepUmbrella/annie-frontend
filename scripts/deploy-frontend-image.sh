@@ -8,7 +8,7 @@ readonly rollback_repo=annie-frontend-rollback
 readonly project=annie-website
 readonly deploy_dir="${ANNIE_FRONTEND_DEPLOY_DIR:-/root/annie-deploy}"
 readonly loopback_origin="${ANNIE_FRONTEND_LOOPBACK_ORIGIN:-http://127.0.0.1:3000}"
-readonly public_origin="${ANNIE_FRONTEND_PUBLIC_ORIGIN:-https://www.linany.com}"
+readonly public_origin="${ANNIE_FRONTEND_PUBLIC_ORIGIN:-https://linany.com}"
 readonly state_dir="$deploy_dir/.frontend-deploy"
 readonly state_file="$state_dir/state"
 
