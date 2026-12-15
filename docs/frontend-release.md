@@ -1,6 +1,8 @@
 # 通过 GitHub Actions 发布 Annie 前端
 
-`Frontend CI and image` 在 `main` 构建并推送前端 Docker 镜像，提交 SHA 用作标签。发布时使用构建摘要里的 `sha256:…`，ECS 通过现有 Docker Compose 项目更新 `frontend`。构建和发布分别运行，生产发布与回滚由 `Deploy frontend to ECS` 手动触发。
+推送或合并到 `main` 时，`Frontend CI and image` 先构建并检查页面，再向 GHCR 发布镜像。构建成功后，工作流自动调用 `Deploy frontend to ECS`，按本次构建的 SHA-256 摘要更新线上前端。PR 只运行检查。手动运行构建工作流可只构建镜像。
+
+发布任务串行执行。自动发布前会再次读取 `main`，跳过已经落后的提交。如果需要暂停后续自动发布，把仓库 Actions 变量 `AUTO_DEPLOY_DISABLED` 设为 `true`。删除该变量可恢复后续推送的自动发布。已开始的发布不会中断。
 
 ## 一次性配置
 
@@ -79,7 +81,7 @@
 ## 发布和回滚
 
 - 首次发布前，在 **Actions → Deploy frontend to ECS → Run workflow** 选择 `main`，保留默认值 `preflight`。GitHub 会获取阿里云临时凭证，并使用云助手 `DryRun` 检查请求参数、实例环境和命令权限。通过时，运行摘要会显示预检请求 ID。[云助手预检说明](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-invokecommand)
-- 发布时打开 **Actions → Deploy frontend to ECS → Run workflow**，选择 `main`，填入构建摘要中 `@` 后的 `sha256:…`。运行摘要保留摘要和云助手执行 ID，运行日志包含主机发布结果。
+- 手动指定版本时打开 **Actions → Deploy frontend to ECS → Run workflow**，选择 `main`，填入构建摘要中 `@` 后的 `sha256:…`。运行摘要保留摘要和云助手执行 ID，运行日志只显示执行状态和退出码，详细输出可在云助手查看。
 - 回滚时在同一入口输入 `rollback`，恢复 ECS 保存的上一个前端镜像。需要指定更早版本时，直接填入该版本的已知摘要。
 - 若 GitHub 等待超时，使用运行摘要中的执行 ID 在云助手确认实际状态，再决定是否重试。取消 GitHub 运行后，也应检查已提交的云助手任务状态。
 

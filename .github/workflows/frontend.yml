@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Serialize main pushes from the start. A newer queued push supersedes an older one.
+concurrency:
+  group: build-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: false
+
 env:
   NODE_IMAGE: docker.io/library/node:22-alpine
   NGINX_IMAGE: docker.io/library/nginx:alpine
@@ -41,13 +46,16 @@ jobs:
           trap 'docker rm --force "$container" >/dev/null' EXIT
           address=$(docker port "$container" 80/tcp)
           curl --fail --silent --show-error --retry 10 --retry-delay 1 \
-            --retry-connrefused --max-time 5 "http://$address/health"
+            --retry-all-errors --max-time 5 --output "$RUNNER_TEMP/health" "http://$address/health"
+          grep -qx healthy "$RUNNER_TEMP/health"
           homepage=$(curl --fail --silent --show-error --max-time 5 "http://$address/")
           entry=$(sed -n 's@.*src="\(/assets/[^" ]*\.js\)".*@\1@p' <<< "$homepage")
           test -n "$entry"
           curl --fail --silent --show-error --max-time 10 --output /dev/null "http://$address$entry"
 
   publish:
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
     name: Publish the frontend image to GHCR
     needs: verify
     if: github.repository == 'DeepUmbrella/annie-frontend' && github.ref == 'refs/heads/main'
@@ -74,6 +82,7 @@ jobs:
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
       - name: Build and publish the image
+        id: image
         run: |
           set -euo pipefail
           docker buildx create --driver docker-container --use
@@ -87,8 +96,22 @@ jobs:
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --tag "$IMAGE:$GITHUB_SHA" --metadata-file "$metadata" .
           digest=$(jq -er '."containerimage.digest" | select(test("^sha256:[a-f0-9]{64}$"))' "$metadata")
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
           {
             printf '### Published frontend image\n\n'
             printf -- '- Commit: `%s`\n' "$GITHUB_SHA"
             printf -- '- Image: `%s@%s`\n' "$IMAGE" "$digest"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy the verified image
+    needs: publish
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'DeepUmbrella/annie-frontend' && vars.AUTO_DEPLOY_DISABLED != 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-frontend.yml
+    with:
+      release: ${{ needs.publish.outputs.digest }}
