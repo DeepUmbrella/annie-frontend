@@ -5,6 +5,7 @@
 | 入口 | 用途 |
 | --- | --- |
 | `/` | 浏览应用，进入站内栏目 |
+| [海克斯麻将](https://rooms.linany.com/) | 四人线下川麻的横屏网页应用，独立部署 |
 | `/chat` | 使用 Annie 对话 |
 | `/blog`、`/blog/:slug` | 浏览博客和文章，保留原有分享链接 |
 | `/docs`、`/features` | 开发者文档和技术专题 |
@@ -13,7 +14,7 @@
 
 ## 接入应用
 
-在 [src/portal.ts](src/portal.ts) 维护导航和首页入口。站内页面使用相对路径，在 [App.tsx](src/App.tsx) 注册路由。外部应用使用已启用的 HTTPS 地址，保持独立部署。应用图标放在 [public/portal](public/portal)。加入入口时同步检查手机导航、跳转地址和 [首页测试](tests/e2e/home.spec.ts)。
+在 [src/portal.ts](src/portal.ts) 维护导航和首页入口。站内页面使用相对路径，在 [App.tsx](src/App.tsx) 注册路由。外部应用使用已启用的 HTTPS 地址，保持独立部署。应用图标放在 [public/portal](public/portal)。加入入口时同步检查手机导航、跳转地址和 [首页测试](tests/e2e/home.spec.ts)。新增或修改入口后需要发布主站，单独发布外部应用不会更新首页。
 
 ## 统一登录
 
