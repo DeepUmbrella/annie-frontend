@@ -27,11 +27,25 @@ test('主站展示应用入口，博客保留独立路径', async ({ page }) => 
   await expect(page.getByRole('heading', { name: '欢迎来到零安妮' })).toBeVisible();
 });
 
+test('首页卡片和主导航都进入海克斯麻将大厅', async ({ page }) => {
+  const url = 'https://rooms.linany.com/';
+  const apps = page.getByRole('region', { name: '应用与服务' });
+  const card = apps.getByRole('link', { name: /海克斯麻将/ });
+  await expect(card).toContainText('横屏');
+  await expect(card).toHaveAttribute('href', url);
+  const nav = page.getByRole('navigation', { name: '主导航' });
+  await expect(nav.getByRole('link', { name: '海克斯麻将' })).toHaveAttribute('href', url);
+  await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<h1>海克斯麻将</h1>' }));
+  await card.click();
+  await expect(page).toHaveURL(url);
+});
+
 test('窄屏主导航支持键盘关闭和站内跳转', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   const menu = page.getByRole('button', { name: '打开导航' });
   await menu.click();
   const nav = page.getByRole('navigation', { name: '主导航' });
+  await expect(nav.getByRole('link', { name: '海克斯麻将' })).toHaveAttribute('href', 'https://rooms.linany.com/');
   await expect(nav.getByRole('link', { name: '博客' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.keyboard.press('Escape');

@@ -8,7 +8,7 @@ const Home = () => (
     <section className="portal-hero" aria-labelledby="welcome">
       <div className="portal-width">
         <h1 id="welcome">欢迎来到<span>零安妮</span></h1>
-        <p>和 Annie 聊聊想法，<wbr />逛逛技术专题，或读一篇开发笔记。</p>
+        <p>和牌友玩海克斯麻将，<wbr />找 Annie 聊天，或读一篇开发笔记。</p>
         <div className="portal-actions">
           <a href="#apps">探索应用 <ArrowDownOutlined aria-hidden /></a>
           <Link to="/blog"><BookOutlined aria-hidden /> 阅读博客</Link>
