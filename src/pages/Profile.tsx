@@ -1,3 +1,4 @@
+import { feedbackApi } from '../service/feedbackService';
 import { Button, Empty, Form, Input, message, Spin } from 'antd';
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -14,6 +15,8 @@ const Profile = () => {
   const [saving, setSaving] = useState(false);
   const dispatch = useDispatch<AppDispatch>();
   const { user, status } = useSelector((state: RootState) => state.auth);
+
+  const { currentData: access } = feedbackApi.useAccessQuery(user?.id ?? '', { skip: !user });
 
   useEffect(() => {
     if (user) {
@@ -71,11 +74,17 @@ const Profile = () => {
         <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[0.9fr_1.1fr]">
           <GlassCard className="p-6 md:p-8">
             <h2 className="mb-4 text-xl font-semibold text-white">账号信息</h2>
-            <div className="space-y-3 text-sm text-white/75">
+            <div className="space-y-3 break-all text-sm text-white/75">
               <div><span className="text-white/45">用户名：</span>{user.username}</div>
               <div><span className="text-white/45">邮箱：</span>{user.email}</div>
-              <div><span className="text-white/45">角色：</span>{user.role}</div>
+              <div><span className="text-white/45">主站角色：</span>{user.role}</div>
+              {access?.owner && <div><span className="text-white/45">反馈权限：</span>反馈负责人</div>}
+              <div className="break-all"><span className="text-white/45">主站用户 ID：</span><code className="select-all">{user.id}</code></div>
               <div><span className="text-white/45">注册时间：</span>{user.createdAt?.slice(0, 10)}</div>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-5 border-t border-white/10 pt-5 text-sm text-annie-cyan">
+              <Link to="/feedback/mine">我的反馈{access?.invited && ' · 有交接邀请'}</Link>
+              {access?.owner && <Link to="/feedback/manage">反馈管理 · {access.pending} 条待处理</Link>}
             </div>
           </GlassCard>
 

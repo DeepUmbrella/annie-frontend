@@ -69,7 +69,10 @@ function App() {
                 <Route path="/blog" element={<Blog />} />
                 <Route path="/blog/:slug" element={<BlogDetail />} />
                 <Route path="/chat" element={<Chat />} />
-                <Route path="/contact" element={<Contact />} />
+                <Route path="/contact" element={<Contact about />} />
+                <Route path="/feedback" element={<Contact />} />
+                <Route path="/feedback/mine" element={<Contact view="mine" />} />
+                <Route path="/feedback/manage" element={<Contact view="manage" />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />

@@ -108,8 +108,16 @@ test('统一登录会话支持资料、流式对话和退出', async ({ context,
   await expect(page.getByRole('link', { name: '登录', exact: true })).toBeVisible();
 });
 
-test('联系页可以打开并显示反馈表单', async ({ page }) => {
-  await page.goto('/contact');
+test('联系页可以打开并显示反馈表单', async ({ page, baseURL }) => {
+  const headers = { 'access-control-allow-origin': new URL(baseURL!).origin };
+  await page.route('**/api/v1/auth/config', route => route.fulfill({ headers, json: { provider: 'legacy' } }));
+  await page.route('**/api/v1/feedback/options', route => route.fulfill({
+    headers, json: { applications: { portal: '门户', rooms: '海克斯麻将' }, categories: { issue: '问题反馈' } },
+  }));
+  await page.goto('/contact?app=rooms');
+  await expect(page.getByLabel('所属应用')).toHaveValue('rooms');
+  await expect(page.getByRole('link', {name: '前往登录'})).toHaveAttribute('href', '/login?returnTo=%2Fcontact%3Fapp%3Drooms');
+  await expect(page.getByText('linany@linany.com')).toHaveCount(0);
 
   await expect(page.getByRole('heading', { name: '关于本站' })).toBeVisible();
   await expect(page.getByLabel('主题')).toBeVisible();

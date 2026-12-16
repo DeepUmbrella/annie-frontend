@@ -1,3 +1,4 @@
+import { getAuthReturnPath } from '../../service/authService';
 import { Form, Input, Button, message } from 'antd';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -12,18 +13,19 @@ const Login = () => {
   const [form] = Form.useForm();
   const [search] = useSearchParams();
   const provider = useSelector((state: RootState) => state.auth.provider);
+  const returnTo = getAuthReturnPath(search.get('returnTo'));
   const oldAccount = provider === 'casdoor' && search.get('legacy') === '1';
 
   const handleSubmit = async (values: { email: string; password: string }) => {
     try {
       if (oldAccount) {
         await api.post('/auth/legacy-login', values);
-        window.location.replace('/');
+        window.location.replace(returnTo);
         return;
       }
       await dispatch(loginAsync(values)).unwrap();
       message.success('登录成功！');
-      navigate('/');
+      navigate(returnTo);
     } catch (error) {
       message.error(oldAccount ? '登录失败，请检查原博客邮箱和密码。已关联账号请使用统一登录。' : error instanceof Error ? error.message : '登录失败');
     }
