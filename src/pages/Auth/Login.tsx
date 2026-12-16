@@ -33,7 +33,7 @@ const Login = () => {
     <AuthShell
       mode="login"
       title={oldAccount ? '旧账号登录' : '欢迎回来'}
-      description={oldAccount ? '仅适用于还未关联统一账号的博客用户。请使用原博客邮箱和密码。' : '继续使用 Annie，连接你的知识、协作与自动化工作流。'}
+      description={oldAccount ? '仅适用于还未关联统一账号的博客用户。请使用原博客邮箱和密码。' : '登录 Linany 主站，继续对话或管理个人资料。'}
     >
       <Form
         form={form}

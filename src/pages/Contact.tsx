@@ -29,7 +29,7 @@ const Contact = () => {
       <PageHero
         eyebrow="联系"
         title="关于本站"
-        description="记录 AI 开发过程中的问题和心得，欢迎交流。"
+        description="零安妮（Linany）主站汇集了应用、博客和开发者文档。欢迎反馈使用中遇到的问题。"
       />
 
       <Section>
@@ -42,7 +42,7 @@ const Contact = () => {
                 split={false}
                 dataSource={[
                   { icon: '📧', label: '邮箱', value: 'linany@linany.com' },
-                  { icon: '🌐', label: '网站', value: 'https://www.linany.com' },
+                  { icon: '🌐', label: '网站', value: 'https://linany.com' },
                 ]}
                 renderItem={item => (
                   <List.Item className="[&>div]:mb-4">
@@ -145,7 +145,7 @@ const Contact = () => {
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <ButtonLink to="/docs">查看文档</ButtonLink>
-            <ButtonLink to="/features" variant="secondary">探索功能</ButtonLink>
+            <ButtonLink to="/features" variant="secondary">查看技术专题</ButtonLink>
           </div>
         </GlassCard>
       </Section>

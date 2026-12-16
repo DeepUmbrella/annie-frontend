@@ -72,7 +72,7 @@ const BlogDetail = () => {
       <PageHero
         eyebrow="Blog"
         title={post.title}
-        description={post.excerpt || 'Annie 博客文章详情'}
+        description={post.excerpt || '零安妮博客'}
       />
 
       <Section>

@@ -8,7 +8,7 @@ import type { AppDispatch, RootState } from '../../store';
 
 const authErrors = new Map([
   ['auth_failed', '统一登录未完成，请重试。'],
-  ['account_link_required', '此邮箱已用于已有 Annie 账号。请联系管理员关联账号。'],
+  ['account_link_required', '该邮箱已有主站账号，请联系管理员关联 Linany 账号。'],
 ]);
 
 type AuthEntryProps = {

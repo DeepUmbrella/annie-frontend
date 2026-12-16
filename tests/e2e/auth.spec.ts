@@ -46,7 +46,7 @@ test('统一登录和注册打开对应的服务端入口并保留返回页', as
   }
 
   await page.goto('/login?error=account_link_required');
-  await expect(page.getByRole('alert')).toHaveText('此邮箱已用于已有 Annie 账号。请联系管理员关联账号。');
+  await expect(page.getByRole('alert')).toHaveText('该邮箱已有主站账号，请联系管理员关联 Linany 账号。');
 });
 
 test('统一登录会话支持资料、流式对话和退出', async ({ context, page, baseURL }) => {
@@ -105,7 +105,7 @@ test('统一登录会话支持资料、流式对话和退出', async ({ context,
   await page.getByRole('button', { name: /^发\s*送$/ }).click();
   await expect(page.getByText('已收到')).toBeVisible();
   await page.getByRole('button', { name: '退出' }).click();
-  await expect(page.getByRole('link', { name: '登录' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '登录', exact: true })).toBeVisible();
 });
 
 test('联系页可以打开并显示反馈表单', async ({ page }) => {

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 168" fill="none">
+  <defs>
+    <linearGradient id="page" x1=".3" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff6d7"/><stop offset=".63" stop-color="#ffca97"/><stop offset="1" stop-color="#fa8c7e"/>
+    </linearGradient>
+    <linearGradient id="cover" x1=".3" y1="0" x2="1" y2="1">
+      <stop stop-color="#ff9d5c"/><stop offset=".73" stop-color="#bf586f"/><stop offset="1" stop-color="#a04976"/>
+    </linearGradient>
+    <path id="star" d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9" fill="#fff2c3"/>
+  </defs>
+  <ellipse cx="93" cy="87" rx="87" ry="25" transform="rotate(-32 93 87)" stroke="#ffb094" opacity=".43"/>
+  <circle cx="54" cy="36" r="2" fill="#ffa995"/><circle cx="128" cy="134" r="2" fill="#ffb496"/>
+  <use href="#star" x="138" y="40"/><use href="#star" transform="translate(29 83) scale(.7)"/>
+  <g transform="rotate(-15 93 83) skewY(-5) translate(0 8)">
+    <path d="M67 39H126V126H64Q52 126 52 113V51Z" fill="url(#cover)" stroke="#ff9892" stroke-width="2"/>
+    <path d="M65 102H121V120H65C52 120 52 102 65 102Z" fill="#fff3dd"/>
+    <path d="M64 115H121M66 111H121" stroke="#ffc6a1" stroke-width="1.8"/>
+    <path d="M52 112V46Q52 33 66 33H120Q128 33 128 41V100Q128 105 123 105H64Q55 105 52 112Z" fill="url(#page)" stroke="#ffdfbb" stroke-width="1.5"/>
+    <path d="M66 34V104" stroke="#d98460" stroke-width="2"/>
+    <path d="M69 34V104" stroke="#fff2c6" stroke-width="2"/>
+    <path d="M87 61L79 69L87 77M106 61L114 69L106 77M100 57L93 81" stroke="#be5a54" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M100 108H112V132L106 126L100 132Z" fill="#f27464"/>
+  </g>
+  <use href="#star" x="147" y="97"/><use href="#star" transform="translate(62 142) scale(.6)"/>
+</svg>

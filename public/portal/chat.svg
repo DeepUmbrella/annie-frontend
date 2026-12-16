@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 168" fill="none">
+  <defs>
+    <linearGradient id="glass" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#cefffd"/><stop offset=".34" stop-color="#79e8fa"/><stop offset=".73" stop-color="#439ce5"/><stop offset="1" stop-color="#4d71db"/>
+    </linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2=".75" y2="1">
+      <stop stop-color="#49abfe"/><stop offset="1" stop-color="#373d94"/>
+    </linearGradient>
+    <path id="chat" d="M22 0H76Q99 0 99 24V46Q99 69 76 69H38L17 82Q11 86 13 79L16 68Q0 65 0 45V23Q0 0 22 0Z"/>
+    <path id="star" d="M0-10Q2-2 10 0Q2 2 0 10Q-2 2-10 0Q-2-2 0-10" fill="#efffff"/>
+  </defs>
+  <ellipse cx="95" cy="89" rx="87" ry="25" transform="rotate(-34 95 89)" stroke="#74dbff" opacity=".45"/>
+  <use href="#star" transform="translate(141 38) scale(.84)"/><use href="#star" transform="translate(30 91) scale(.5)"/>
+  <circle cx="66" cy="26" r="2" fill="#82dffe"/><circle cx="146" cy="121" r="2" fill="#9cdfff"/>
+  <g transform="translate(164 72) rotate(13) scale(-.85 .85)">
+    <use href="#chat" y="5" fill="#3c54aa"/>
+    <use href="#chat" fill="url(#back)" stroke="#89d1ff"/>
+    <path d="M20 37H48M20 50H41" stroke="#82c3ff" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(32 51) rotate(-11)">
+    <use href="#chat" x="4" y="7" fill="url(#back)" stroke="#68b4ff"/>
+    <use href="#chat" fill="url(#glass)" stroke="#c7ffff" stroke-width="1.6"/>
+    <path d="M9 34V23Q9 8 24 8H37" stroke="white" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>
+    <use href="#star" transform="translate(49 36) scale(2.3)"/><use href="#star" transform="translate(68 20) scale(.8)"/>
+  </g>
+  <use href="#star" transform="translate(88 136) scale(.6)"/>
+</svg>

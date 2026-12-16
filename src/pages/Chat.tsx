@@ -182,7 +182,7 @@ const ChatWorkspace = ({ token }: { token: string | null }) => {
       <PageHero
         eyebrow="Chat"
         title="Annie 对话工作区"
-        description="创建会话并和 Annie 进行最小联调对话。"
+        description="新建会话，或从列表中继续之前的对话。"
       />
 
       <Section>

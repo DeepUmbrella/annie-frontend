@@ -1,7 +1,9 @@
 import { message } from 'antd';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRightOutlined, CloseOutlined, MenuOutlined } from '@ant-design/icons';
+import { navigation } from '../../portal';
 import { useDispatch, useSelector } from 'react-redux';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RootState, AppDispatch } from '../../store';
 import { initializeAuthAsync, logout } from '../../slices/authSlice';
 import { signOut } from '../../service/authService';
@@ -15,13 +17,6 @@ const Header = () => {
   useEffect(() => {
     void dispatch(initializeAuthAsync());
   }, [dispatch]);
-
-  const navItems = [
-    { key: 'features', label: '功能', to: '/features' },
-    { key: 'docs', label: '文档', to: '/docs' },
-    { key: 'blog', label: '博客', to: '/blog' },
-    { key: 'contact', label: '联系', to: '/contact' },
-  ];
 
   const handleLogout = async () => {
     if (provider === 'legacy') {
@@ -41,59 +36,79 @@ const Header = () => {
     }
   };
 
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeMenu = () => setOpen(false);
+
   return (
-    <header className="sticky top-0 z-50 px-4 pt-4 md:px-6">
-      <div className="mx-auto flex max-w-8xl items-center justify-between gap-3 rounded-full border border-white/10 bg-white/[0.035] px-3 py-2.5 shadow-[0_12px_40px_rgba(2,6,23,0.45)] backdrop-blur-2xl sm:gap-6 sm:px-6 md:px-8">
-        <Link to="/" className="min-w-0 truncate text-base font-bold tracking-[-0.02em] text-white sm:text-xl md:text-2xl">
-          个人AI开发笔记
+    <header
+      className={`portal-header z-50 text-white ${pathname === '/' ? 'absolute inset-x-0 top-0' : 'sticky top-0 border-b border-white/10 bg-[#070d20]/95 backdrop-blur-xl'}`}
+      onKeyDown={event => {
+        if (open && event.key === 'Escape') {
+          closeMenu();
+          menuButton.current?.focus();
+        }
+      }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) closeMenu();
+      }}
+    >
+      <div className="portal-width flex h-16 items-center justify-between gap-2 lg:h-20">
+        <Link to="/" onClick={closeMenu} aria-label="Linany 主站" className="flex items-center gap-2 text-[21px] font-semibold tracking-[-.045em] lg:text-[26px]">
+          <img width="40" height="40" src="/portal/linany.svg" alt="" className="w-8 lg:w-10" />
+          Linany
         </Link>
-
-        <nav className="hidden items-center gap-8 md:flex xl:gap-10">
-          {navItems.map((item) => (
-            <Link
-              key={item.key}
-              to={item.to}
-              className="text-[15px] font-medium text-white/70 transition duration-200 hover:text-white xl:text-base"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex min-w-fit items-center justify-end gap-2 sm:gap-3">
+        <div className="order-last flex min-w-0 items-center gap-1 text-sm sm:gap-3 lg:text-[15px]">
           {user ? (
             <>
-              <button
-                onClick={() => navigate('/profile')}
-                className="max-w-[6.25rem] truncate rounded-full border border-white/10 bg-white/[0.06] px-3 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/[0.12] sm:max-w-40 sm:px-5"
-              >
+              <Link to="/profile" onClick={closeMenu} className="max-w-20 truncate px-1 hover:text-annie-lavender sm:max-w-40">
                 {user.username}
-              </button>
+              </Link>
               <button
-                onClick={handleLogout}
+                onClick={() => { closeMenu(); void handleLogout(); }}
                 disabled={signingOut}
-                className="rounded-full border border-white/10 bg-white/[0.06] px-4 py-2.5 text-sm text-white backdrop-blur-md transition hover:bg-white/[0.12]"
+                className="min-h-10 shrink-0 rounded-full border border-white/20 px-3 hover:bg-white/10 sm:px-5"
               >
                 退出
               </button>
             </>
           ) : (
             <>
-              {provider === 'casdoor' && (
-                <>
-                  <Link to="/login" className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-sm font-medium text-annie-cyan">登录</Link>
-                  <Link to="/register" className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-sm font-medium text-white/85">注册</Link>
-                </>
-              )}
-              <button
-                onClick={() => navigate('/contact')}
-                className={`${provider === 'casdoor' ? 'hidden sm:block' : ''} rounded-full border border-white/10 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/[0.12]`}
-              >
-                关于
-              </button>
+              <Link onClick={closeMenu} to="/login" className="grid min-h-11 min-w-11 place-items-center hover:text-annie-lavender">登录</Link>
+              <Link onClick={closeMenu} to="/register" className="grid min-h-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 px-4 backdrop-blur hover:bg-white/20 sm:px-6">注册</Link>
             </>
           )}
+          <button
+            type="button"
+            className="grid h-11 w-10 shrink-0 place-items-center text-xl lg:hidden"
+            aria-label={open ? '关闭导航' : '打开导航'}
+            aria-expanded={open}
+            aria-controls="portal-menu"
+            ref={menuButton}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <CloseOutlined /> : <MenuOutlined />}
+          </button>
         </div>
+        <nav
+          aria-label="主导航"
+          id="portal-menu"
+          className={`${open ? 'flex' : 'hidden'} absolute inset-x-4 top-16 flex-col rounded-2xl border border-white/15 bg-[#101932] p-3 shadow-2xl lg:static lg:flex lg:flex-row lg:items-center lg:gap-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-9`}
+        >
+          {navigation.map(({ label, to }) => {
+            const itemClass = 'flex min-h-11 items-center gap-1 px-3 text-[15px] text-[#ced6ed] transition hover:text-white lg:px-0';
+            return to.startsWith('https://') ? (
+              <a key={to} href={to} className={itemClass} onClick={closeMenu}>
+                {label}<ArrowRightOutlined aria-hidden rotate={-45} className="text-xs" />
+              </a>
+            ) : (
+              <NavLink key={to} to={to} onClick={closeMenu} className={`${itemClass} relative aria-[current=page]:text-white lg:aria-[current=page]:after:absolute lg:aria-[current=page]:after:inset-x-1/4 lg:aria-[current=page]:after:bottom-0 lg:aria-[current=page]:after:h-0.5 lg:aria-[current=page]:after:bg-[#b7bcff]`}>
+                {label}
+              </NavLink>
+            );
+          })}
+        </nav>
       </div>
     </header>
   );
