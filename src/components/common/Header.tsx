@@ -1,6 +1,7 @@
+import { feedbackApi } from '../../service/feedbackService';
 import { message } from 'antd';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRightOutlined, CloseOutlined, MenuOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, CloseOutlined, InboxOutlined, MenuOutlined } from '@ant-design/icons';
 import { navigation } from '../../portal';
 import { useDispatch, useSelector } from 'react-redux';
 import { useEffect, useRef, useState } from 'react';
@@ -12,6 +13,9 @@ const Header = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const { user, provider } = useSelector((state: RootState) => state.auth);
+  const { currentData: access } = feedbackApi.useAccessQuery(user?.id ?? '', {
+    skip: !user, pollingInterval: 60000, skipPollingIfUnfocused: true, refetchOnFocus: true,
+  });
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
@@ -62,6 +66,21 @@ const Header = () => {
         <div className="order-last flex min-w-0 items-center gap-1 text-sm sm:gap-3 lg:text-[15px]">
           {user ? (
             <>
+              {(access?.owner || access?.invited) && (
+                <Link
+                  to={access.owner ? '/feedback/manage' : '/feedback/mine'}
+                  onClick={closeMenu}
+                  aria-label={access.owner ? `反馈管理，${access.pending} 条待处理` : '查看反馈交接邀请'}
+                  className="relative grid h-9 w-8 shrink-0 place-items-center text-xl hover:text-annie-lavender"
+                >
+                  <InboxOutlined />
+                  {(access.invited || !!access.pending) && (
+                    <span className="absolute -right-1 -top-0.5 min-w-4 rounded-full bg-rose-500 px-1 text-center text-[11px] leading-4 text-white">
+                      {access.invited ? '!' : Math.min(access.pending ?? 0, 99)}
+                    </span>
+                  )}
+                </Link>
+              )}
               <Link to="/profile" onClick={closeMenu} className="max-w-20 truncate px-1 hover:text-annie-lavender sm:max-w-40">
                 {user.username}
               </Link>

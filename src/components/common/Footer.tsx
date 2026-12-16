@@ -19,7 +19,7 @@ const Footer = () => {
           <a href="https://platform.minimaxi.com/subscribe/token-plan?code=H74avrqWBT&source=link" target="_blank" rel="noopener noreferrer">
             MiniMax 推荐 <ArrowRightOutlined aria-hidden rotate={-45} className="text-xs" />
           </a>
-          <Link to="/contact">联系与反馈</Link>
+          <Link to="/feedback">联系与反馈</Link>
           {provider === 'casdoor' && !user && <Link to="/login?legacy=1">旧博客账号登录</Link>}
         </div>
       </div>

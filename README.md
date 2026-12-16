@@ -9,12 +9,20 @@
 | `/chat` | 使用 Annie 对话 |
 | `/blog`、`/blog/:slug` | 浏览博客和文章，保留原有分享链接 |
 | `/docs`、`/features` | 开发者文档和技术专题 |
-| `/contact` | 关于本站、联系方式和反馈 |
+| `/contact` | 关于本站和反馈表单 |
+| `/feedback`、`/feedback/mine` | 提交反馈和查看本人的历史记录、进度与回复 |
+| `/feedback/manage` | 当前反馈负责人查看全部反馈、回复和交接 |
 | `/login`、`/register`、`/profile` | 登录、注册和个人资料 |
 
 ## 接入应用
 
 在 [src/portal.ts](src/portal.ts) 维护导航和首页入口。站内页面使用相对路径，在 [App.tsx](src/App.tsx) 注册路由。外部应用使用已启用的 HTTPS 地址，保持独立部署。应用图标放在 [public/portal](public/portal)。加入入口时同步检查手机导航、跳转地址和 [首页测试](tests/e2e/home.spec.ts)。新增或修改入口后需要发布主站，单独发布外部应用不会更新首页。
+
+## 接入反馈中心
+
+其他应用可直接链接到 [海克斯麻将反馈入口](https://linany.com/feedback?app=rooms)，按需替换 `app` 参数。应用标识和类型由主站后端 `GET /api/v1/feedback/options` 统一提供，新应用在后端登记一次即可。主站沿用现有统一登录，登录后回到来源应用对应的表单。链接中只携带应用标识。
+
+「个人资料」显示自己的主站用户 ID 和「我的反馈」。反馈负责人可在「反馈管理」发起交接，接任人在「我的反馈」确认。首次指定负责人及邮件配置见后端仓库的 `FEEDBACK.md`。
 
 ## 统一登录
 
