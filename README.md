@@ -1,73 +1,41 @@
-# React + TypeScript + Vite
+# Linany 零安妮主站
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+[`annie-frontend`](https://linany.com/) 是零安妮的门户，负责首页、全站导航、站内栏目和账号入口。博客是最早接入的内容栏目。Annie 是对话助手。仓库、镜像、部署标识和环境变量沿用原名。
 
-Currently, two official plugins are available:
+| 入口 | 用途 |
+| --- | --- |
+| `/` | 浏览应用，进入站内栏目 |
+| `/chat` | 使用 Annie 对话 |
+| `/blog`、`/blog/:slug` | 浏览博客和文章，保留原有分享链接 |
+| `/docs`、`/features` | 开发者文档和技术专题 |
+| `/contact` | 关于本站、联系方式和反馈 |
+| `/login`、`/register`、`/profile` | 登录、注册和个人资料 |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 接入应用
 
-## React Compiler
+在 [src/portal.ts](src/portal.ts) 维护导航和首页入口。站内页面使用相对路径，在 [App.tsx](src/App.tsx) 注册路由。外部应用使用已启用的 HTTPS 地址，保持独立部署。应用图标放在 [public/portal](public/portal)。加入入口时同步检查手机导航、跳转地址和 [首页测试](tests/e2e/home.spec.ts)。
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 统一登录
 
-## Expanding the ESLint configuration
+[Linany 登录中心](https://auth.linany.com) 使用 Casdoor。主站（`annie`，显示名「Linany · 主站」）与海克斯麻将（`rooms`，显示名「Linany · 海克斯麻将」）共享 `linany` 组织中的账号，各自保留客户端、回调地址和会话。站内栏目复用主站会话。`returnTo` 只接受主站内部路径。
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+主站通过 `/api/v1/auth/config` 确认登录方式。后端启用旧账号过渡时，尚未关联的原博客用户可从 `/login?legacy=1` 登录。认证和迁移细节见[主站后端认证说明](https://github.com/DeepUmbrella/annie-backend/blob/main/docs/api/authentication.md)。
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## 本地开发
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+使用 Node.js 22 和 npm。在目录中执行以下命令，按需要调整本地 API 地址。
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm ci
+VITE_API_URL=http://127.0.0.1:3001 npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+打开 [本地主站](http://127.0.0.1:3000/)。首页和导航可独立浏览，账号、对话、文章和反馈需要配套后端。
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm run build
+npx playwright install chromium
+npm run test:e2e -- home.spec.ts auth.spec.ts
 ```
+
+发布和回滚见[主站前端发布说明](docs/frontend-release.md)。推送至 `main` 可触发线上发布。

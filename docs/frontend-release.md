@@ -1,4 +1,4 @@
-# 通过 GitHub Actions 发布 Annie 前端
+# 通过 GitHub Actions 发布 Linany 主站前端（annie-frontend）
 
 推送或合并到 `main` 时，`Frontend CI and image` 先构建并检查页面，再向 GHCR 发布镜像。构建成功后，工作流自动调用 `Deploy frontend to ECS`，按本次构建的 SHA-256 摘要更新线上前端。PR 只运行检查。手动运行构建工作流可只构建镜像。
 

@@ -1,19 +1,14 @@
 {
-  "name": "linany 个人AI开发笔记",
-  "short_name": "linany",
-  "description": "个人AI开发笔记，记录技术、工具与思考",
+  "name": "Linany 零安妮 · 主站",
+  "short_name": "Linany",
+  "description": "零安妮主站提供技术专题、Annie 对话、博客和开发者文档入口。",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#070d20",
+  "theme_color": "#070d20",
   "icons": [
-    { "src": "/icons/icon-48x48.png", "sizes": "48x48", "type": "image/png" },
-    { "src": "/icons/icon-72x72.png", "sizes": "72x72", "type": "image/png" },
-    { "src": "/icons/icon-96x96.png", "sizes": "96x96", "type": "image/png" },
-    { "src": "/icons/icon-144x144.png", "sizes": "144x144", "type": "image/png" },
-    { "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-256x256.png", "sizes": "256x256", "type": "image/png" },
-    { "src": "/icons/icon-384x384.png", "sizes": "384x384", "type": "image/png" },
-    { "src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/portal/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/portal/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/portal/linany.svg", "sizes": "any", "type": "image/svg+xml" }
   ]
 }

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 168" fill="none">
+  <defs>
+    <linearGradient id="face" x1=".18" y1="0" x2=".8" y2="1">
+      <stop stop-color="#f3edff"/><stop offset=".5" stop-color="#c5baff"/><stop offset="1" stop-color="#8870ee"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#bda7ff"/><stop offset=".6" stop-color="#7551df"/><stop offset="1" stop-color="#4435a2"/>
+    </linearGradient>
+    <path id="layer" d="M44 56 85 32Q93 27 101 32L143 56Q151 61 143 66L101 90Q93 95 85 90L44 66Q36 61 44 56Z"/>
+    <g id="stack">
+      <use href="#layer" y="7" fill="url(#edge)" stroke="#9681ff"/>
+      <use href="#layer" fill="url(#face)" stroke="#e4daff" stroke-width="1.5"/>
+    </g>
+    <path id="star" d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9" fill="#eee3ff"/>
+  </defs>
+  <ellipse rx="88" ry="25" cx="91" cy="86" transform="rotate(-36 91 86)" stroke="#9d85ff" stroke-opacity=".45"/>
+  <use href="#star" x="134" y="29"/><use href="#star" transform="translate(28 74) scale(.65)"/>
+  <circle cx="54" cy="31" r="2.4" fill="#ad9eff"/><circle cx="151" cy="116" r="2" fill="#9c81ff"/>
+  <g transform="rotate(-10 93 85)">
+    <use href="#stack" y="41" opacity=".75"/>
+    <use href="#stack" y="21" opacity=".94"/>
+    <use href="#stack"/>
+    <path d="M68 61Q88 59 93 45Q98 58 118 61Q98 64 93 77Q89 64 68 61Z" fill="#fff"/>
+  </g>
+  <use href="#star" transform="translate(66 138) scale(.8)"/>
+</svg>

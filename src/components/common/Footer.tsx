@@ -1,77 +1,33 @@
+import { Link } from 'react-router-dom';
+import { ArrowRightOutlined } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../store';
 
 const Footer = () => {
   const { provider, user } = useSelector((state: RootState) => state.auth);
   return (
-    <footer className="border-t border-white/8 bg-slate-950/40">
-      <div className="mx-auto grid max-w-8xl gap-10 px-6 py-12 text-sm text-annie-muted md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
-        {/* Brand */}
-        <div>
-          <h3 className="mb-4 text-base font-semibold text-white">个人AI开发笔记</h3>
-          <p className="leading-6">
-            个人 AI 开发笔记，记录技术、工具与思考。
-          </p>
-        </div>
-
-        {/* Product Links */}
-        <div>
-          <h3 className="mb-4 text-base font-semibold text-white">导航</h3>
-          <ul className="space-y-3">
-            <li>
-              <a href="/features" className="transition hover:text-white">
-                博客
-              </a>
-            </li>
-            <li>
-              <a href="/docs" className="transition hover:text-white">
-                文档
-              </a>
-            </li>
-            <li>
-              <a href="/blog" className="transition hover:text-white">
-                技术笔记
-              </a>
-            </li>
-            <li>
-              <a href="/contact" className="transition hover:text-white">
-                关于
-              </a>
-            </li>
-            {provider === 'casdoor' && !user && (
-              <li><a className="transition hover:text-white" href="/login?legacy=1">旧博客账号登录</a></li>
-            )}
-          </ul>
-        </div>
-
-        {/* Contact / Resources */}
-        <div>
-          <h3 className="mb-4 text-base font-semibold text-white">资源</h3>
-          <ul className="space-y-3">
-            <li>
-              <a href="/docs" className="transition hover:text-white">
-                API 文档
-              </a>
-            </li>
-            <li>
-              <a href="/features" className="transition hover:text-white">
-                使用指南
-              </a>
-            </li>
-            <li>
-              <a href="/contact" className="transition hover:text-white">
-                技术支持
-              </a>
-            </li>
-          </ul>
+    <footer className="portal-footer border-t border-white/10 bg-[#060b1c] text-sm text-[#a4b0cb]">
+      <div className="portal-width flex flex-wrap items-center justify-between gap-6 py-8">
+        <Link to="/" className="inline-flex items-center gap-2 text-lg font-semibold text-white">
+          <img width="28" height="28" src="/portal/linany.svg" alt="" />
+          Linany 零安妮
+        </Link>
+        <div className="flex flex-wrap gap-x-6 gap-y-4 [&_a:hover]:text-white">
+          <Link to="/blog">博客</Link>
+          <Link to="/features">技术专题</Link>
+          <Link to="/docs">开发者文档</Link>
+          <a href="https://platform.minimaxi.com/subscribe/token-plan?code=H74avrqWBT&source=link" target="_blank" rel="noopener noreferrer">
+            MiniMax 推荐 <ArrowRightOutlined aria-hidden rotate={-45} className="text-xs" />
+          </a>
+          <Link to="/contact">联系与反馈</Link>
+          {provider === 'casdoor' && !user && <Link to="/login?legacy=1">旧博客账号登录</Link>}
         </div>
       </div>
-
       {/* 备案信息 */}
-      <div className="border-t border-white/8 py-6">
-        <div className="mx-auto flex max-w-8xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-6 text-sm text-annie-muted md:px-8">
+      <div className="border-t border-white/10 py-6">
+        <div className="portal-width flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-annie-muted">
           {/* 版权信息 */}
-          <span>个人AI开发笔记 © {new Date().getFullYear()}</span>
+          <span>© {new Date().getFullYear()} Linany</span>
 
           {/* ICP 备案号 */}
           <a

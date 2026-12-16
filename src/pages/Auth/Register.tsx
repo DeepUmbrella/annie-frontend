@@ -23,8 +23,8 @@ const Register = () => {
   return (
     <AuthShell
       mode="register"
-      title="开始使用 Annie"
-      description="创建账号，进入统一的 AI 产品体验。"
+      title="创建 Linany 账号"
+      description="一个账号即可访问 Linany 旗下所有网站和应用"
     >
       <Form
         form={form}

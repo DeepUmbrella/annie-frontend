@@ -59,7 +59,7 @@ const Features = () => {
   return (
     <div>
       <PageHero
-        eyebrow="博客"
+        eyebrow="技术专题"
         title="开发笔记与技术分享"
         description="记录 AI 开发中的技术细节、工具使用与经验总结。"
         actions={
