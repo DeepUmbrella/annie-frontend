@@ -1,7 +1,7 @@
 {
   "name": "Linany 零安妮 · 主站",
   "short_name": "Linany",
-  "description": "零安妮主站提供海克斯麻将、Annie 对话、技术专题、博客和开发者文档入口。",
+  "description": "零安妮的个人博客，分享 AI 开发笔记、技术专题和开发者文档，也可以和 Annie 聊天。",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#070d20",

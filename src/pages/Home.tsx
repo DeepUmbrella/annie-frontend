@@ -7,16 +7,16 @@ const Home = () => (
   <div className="home-page">
     <section className="portal-hero" aria-labelledby="welcome">
       <div className="portal-width">
-        <h1 id="welcome">欢迎来到<span>零安妮</span></h1>
-        <p>和牌友玩海克斯麻将，<wbr />找 Annie 聊天，或读一篇开发笔记。</p>
+        <h1 id="welcome"><span>零安妮</span>的个人博客</h1>
+        <p>我在这里写 AI 开发笔记，<wbr />你也可以和 Annie 聊天。</p>
         <div className="portal-actions">
-          <a href="#apps">探索应用 <ArrowDownOutlined aria-hidden /></a>
-          <Link to="/blog"><BookOutlined aria-hidden /> 阅读博客</Link>
+          <Link to="/blog"><BookOutlined aria-hidden /> 开发笔记</Link>
+          <a href="#apps">更多栏目 <ArrowDownOutlined aria-hidden /></a>
         </div>
       </div>
     </section>
     <section className="portal-width portal-apps" id="apps" aria-labelledby="apps-title">
-      <h2 id="apps-title">应用与服务</h2>
+      <h2 id="apps-title">博客栏目</h2>
       <div className="portal-grid">
         {applications.map(({ name, to, art, description, action }) => {
           const external = to.startsWith('https://');

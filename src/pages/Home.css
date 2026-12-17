@@ -94,7 +94,7 @@
 
 .portal-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(14px, 1.5vw, 24px);
 }
 
@@ -115,7 +115,6 @@
   transition: border-color .2s;
 }
 
-.portal-grid .mahjong { --accent: #88efcf; }
 .portal-grid .chat { --accent: #79dff6; }
 .portal-grid .docs { --accent: #ffbf94; }
 .portal-grid img {
@@ -154,9 +153,6 @@
   .portal-grid > a:hover img { scale: 1.08; }
 }
 
-@media (max-width: 1279px) {
-  .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 1023px) {
   .portal-grid > a { padding: 18px; }
   .portal-grid h3 { font-size: 18px; }
@@ -176,7 +172,7 @@
   .portal-hero::after {
     background: linear-gradient(#060c25a6, transparent 21%, transparent 69%, #070d20);
   }
-  .portal-hero h1 { font-size: clamp(36px, 9.6vw, 50px); }
+  .portal-hero h1 { font-size: clamp(32px, 9.6vw, 50px); }
   .portal-hero p { max-width: none; font-size: 15px; margin: 12px 0 22px; }
   .portal-actions { gap: 12px; }
   .portal-actions a { font-size: 15px; padding: 0 18px; min-height: 46px; gap: 8px; }
