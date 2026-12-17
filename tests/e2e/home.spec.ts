@@ -11,33 +11,37 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.goto('/');
 });
 
-test('主站展示应用入口，博客保留独立路径', async ({ page }) => {
+test('个人博客首页保留开发笔记、Annie 对话和其他栏目', async ({ page }) => {
   await expect(page).toHaveTitle('Linany 零安妮 · 主站');
-  await expect(page.getByRole('heading', { name: '欢迎来到零安妮' })).toBeVisible();
-  await page.getByRole('link', { name: '探索应用' }).click();
-  await expect(page.getByRole('heading', { name: '应用与服务' })).toBeInViewport();
-  const apps = page.getByRole('region', { name: '应用与服务' });
+  await expect(page.getByRole('heading', { name: '零安妮的个人博客' })).toBeVisible();
+  await expect(page.getByText(/AI 开发笔记.*Annie 聊天/)).toBeVisible();
+  await page.getByRole('link', { name: '更多栏目' }).click();
+  await expect(page.getByRole('heading', { name: '博客栏目' })).toBeInViewport();
+  const apps = page.getByRole('region', { name: '博客栏目' });
   await expect(apps.getByRole('link', { name: /技术专题/ })).toHaveAttribute('href', '/features');
   await expect(apps.getByRole('link', { name: /Annie 对话/ })).toHaveAttribute('href', '/chat');
   await expect(apps.getByRole('link', { name: /开发者文档/ })).toHaveAttribute('href', '/docs');
-  await page.getByRole('link', { name: '阅读博客' }).click();
+  await page.getByRole('link', { name: '开发笔记' }).click();
   await expect(page).toHaveURL(/\/blog$/);
   await expect(page.getByRole('heading', { name: 'AI 开发笔记' })).toBeVisible();
   await page.getByRole('link', { name: 'Linany 主站' }).click();
-  await expect(page.getByRole('heading', { name: '欢迎来到零安妮' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '零安妮的个人博客' })).toBeVisible();
 });
 
-test('首页卡片和主导航都进入海克斯麻将大厅', async ({ page }) => {
+test('仅首页隐藏麻将入口，文章列表的导航仍保留原直链', async ({ page }) => {
   const url = 'https://rooms.linany.com/';
-  const apps = page.getByRole('region', { name: '应用与服务' });
-  const card = apps.getByRole('link', { name: /海克斯麻将/ });
-  await expect(card).toContainText('横屏');
-  await expect(card).toHaveAttribute('href', url);
+  const gameLinks = page.locator('a[href*="rooms.linany.com"]');
+  await expect(page.getByRole('heading', { name: '零安妮的个人博客' })).toBeVisible();
+  await expect(gameLinks).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('麻将');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /个人博客/);
+  await expect(page.locator('meta[content*="麻将"]')).toHaveCount(0);
+  await page.getByRole('link', { name: '开发笔记' }).click();
   const nav = page.getByRole('navigation', { name: '主导航' });
   await expect(nav.getByRole('link', { name: '海克斯麻将' })).toHaveAttribute('href', url);
-  await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<h1>海克斯麻将</h1>' }));
-  await card.click();
-  await expect(page).toHaveURL(url);
+  await nav.getByRole('link', { name: '首页' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(gameLinks).toHaveCount(0);
 });
 
 test('窄屏主导航支持键盘关闭和站内跳转', async ({ page }) => {
@@ -45,7 +49,7 @@ test('窄屏主导航支持键盘关闭和站内跳转', async ({ page }) => {
   const menu = page.getByRole('button', { name: '打开导航' });
   await menu.click();
   const nav = page.getByRole('navigation', { name: '主导航' });
-  await expect(nav.getByRole('link', { name: '海克斯麻将' })).toHaveAttribute('href', 'https://rooms.linany.com/');
+  await expect(page.locator('a[href*="rooms.linany.com"]')).toHaveCount(0);
   await expect(nav.getByRole('link', { name: '博客' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.keyboard.press('Escape');

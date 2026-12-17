@@ -2,7 +2,7 @@ const mahjongUrl = 'https://rooms.linany.com/';
 
 export const navigation = [
   { label: '首页', to: '/' },
-  { label: '海克斯麻将', to: mahjongUrl },
+  { label: '海克斯麻将', to: mahjongUrl, hideOnHome: true },
   { label: 'Annie 对话', to: '/chat' },
   { label: '博客', to: '/blog' },
   { label: '技术专题', to: '/features' },
@@ -11,10 +11,6 @@ export const navigation = [
 ];
 
 export const applications = [
-  {
-    name: '海克斯麻将', to: mahjongUrl, art: 'mahjong',
-    description: '四人线下川麻，请横屏使用。', action: '进入大厅',
-  },
   {
     name: 'Annie 对话', to: '/chat', art: 'chat',
     description: '向 AI 提问或继续上次对话。', action: '开始对话',
