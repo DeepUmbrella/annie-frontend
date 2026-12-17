@@ -1,8 +1,5 @@
-const mahjongUrl = 'https://rooms.linany.com/';
-
 export const navigation = [
   { label: '首页', to: '/' },
-  { label: '海克斯麻将', to: mahjongUrl, hideOnHome: true },
   { label: 'Annie 对话', to: '/chat' },
   { label: '博客', to: '/blog' },
   { label: '技术专题', to: '/features' },

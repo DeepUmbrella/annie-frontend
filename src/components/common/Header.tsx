@@ -115,8 +115,7 @@ const Header = () => {
           id="portal-menu"
           className={`${open ? 'flex' : 'hidden'} absolute inset-x-4 top-16 flex-col rounded-2xl border border-white/15 bg-[#101932] p-3 shadow-2xl lg:static lg:flex lg:flex-row lg:items-center lg:gap-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-9`}
         >
-          {navigation.map(({ label, to, hideOnHome }) => {
-            if (hideOnHome && pathname === '/') return null;
+          {navigation.map(({ label, to }) => {
             const itemClass = 'flex min-h-11 items-center gap-1 px-3 text-[15px] text-[#ced6ed] transition hover:text-white lg:px-0';
             return to.startsWith('https://') ? (
               <a key={to} href={to} className={itemClass} onClick={closeMenu}>
