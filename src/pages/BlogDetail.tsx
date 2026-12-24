@@ -1,182 +1,162 @@
-import { Empty, Spin, Tag } from 'antd';
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
+import { ArrowLeftOutlined, CopyOutlined, DownOutlined, MenuOutlined } from '@ant-design/icons';
+import { Spin } from 'antd';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import PageHero from '../components/common/PageHero';
-import GlassCard from '../components/common/GlassCard';
-import Section from '../components/common/Section';
-import { getBlogPost } from '../service/blogService';
+import { BlogMeta } from '../components/blog/BlogMeta';
+import { articleBody } from '../components/blog/postText';
+import { blogApi, type BlogPost } from '../service/blogService';
+import './Blog.css';
+import './BlogDetail.css';
 
-type BlogPost = {
-  id: string;
-  title: string;
-  slug: string;
-  excerpt?: string;
-  content: string;
-  publishedAt?: string | null;
-  createdAt: string;
-  tags?: Array<{ tag: { id: string; name: string; slug: string } }>;
-  author?: { username: string };
+const codeTheme = {
+  ...oneDark,
+  comment: { ...oneDark.comment, color: '#9baac9' },
 };
 
-const BlogDetail = () => {
-  const { slug } = useParams();
-  const [post, setPost] = useState<BlogPost | null>(null);
-  const [loading, setLoading] = useState(true);
+function CodeBlock({ code, language }: { code: string; language?: string }) {
+  const [label, setLabel] = useState('复制');
 
   useEffect(() => {
-    const loadPost = async () => {
-      if (!slug) return;
-      try {
-        const response = await getBlogPost(slug);
-        setPost(response.data);
-      } catch (error) {
-        console.error('Failed to load blog post:', error);
-        setPost(null);
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (label === '复制') return;
+    const timer = window.setTimeout(() => setLabel('复制'), 2500);
+    return () => clearTimeout(timer);
+  }, [label]);
 
-    void loadPost();
-  }, [slug]);
-
-  if (loading) {
-    return (
-      <Section>
-        <div className="mx-auto flex min-h-[320px] max-w-6xl items-center justify-center">
-          <Spin size="large" />
-        </div>
-      </Section>
-    );
-  }
-
-  if (!post) {
-    return (
-      <Section>
-        <GlassCard className="mx-auto max-w-4xl p-12 text-center">
-          <Empty description={<span className="text-white/72">文章不存在或尚未发布</span>} />
-          <div className="mt-6">
-            <Link to="/blog" className="text-annie-cyan hover:text-cyan-400">返回博客列表</Link>
-          </div>
-        </GlassCard>
-      </Section>
-    );
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setLabel('已复制');
+    } catch {
+      setLabel('请手动复制');
+    }
   }
 
   return (
-    <div>
-      <PageHero
-        eyebrow="Blog"
-        title={post.title}
-        description={post.excerpt || '零安妮博客'}
-      />
+    <div className="article-code">
+      <div>
+        <span>{language || '代码'}</span>
+        <button onClick={copy} aria-live="polite"><CopyOutlined aria-hidden />{label}</button>
+      </div>
+      <SyntaxHighlighter language={language || 'text'} style={codeTheme}
+        codeTagProps={{ className: `language-${language || 'text'}` }}
+        customStyle={{ margin: 0, padding: '16px 20px', background: 'transparent', color: '#dce4f5' }}>
+        {code}
+      </SyntaxHighlighter>
+    </div>
+  );
+}
 
-      <Section>
-        <div className="mx-auto max-w-5xl space-y-6">
-          <div className="flex flex-wrap items-center gap-3 text-sm text-white/55">
-            <Link to="/blog" className="text-annie-cyan hover:text-cyan-400">← 返回博客</Link>
-            <span>•</span>
-            <span>{post.publishedAt?.slice(0, 10) || post.createdAt.slice(0, 10)}</span>
-            {post.author?.username && (
-              <>
-                <span>•</span>
-                <span>{post.author.username}</span>
-              </>
-            )}
-          </div>
+const components: Components = {
+  pre({ node, children }) {
+    const code = node?.children[0];
+    if (code?.type !== 'element' || code.tagName !== 'code') return <pre>{children}</pre>;
+    const text = code.children[0];
+    const lang = /language-([\w+-]+)/.exec(String(code.properties.className));
+    return <CodeBlock language={lang?.[1]} code={text?.type === 'text' ? text.value.replace(/\n$/, '') : ''} />;
+  },
+  table: ({ children }) => <div className="article-table"><table>{children}</table></div>,
+  a: ({ href, children }) => (
+    <a href={href} target={href?.startsWith('#') ? undefined : '_blank'} rel="noopener noreferrer">
+      {children}
+    </a>
+  ),
+};
 
-          <div className="flex flex-wrap gap-2">
-            {(post.tags || []).map(({ tag }) => (
-              <Tag key={tag.id} className="border border-annie-cyan/20 bg-annie-cyan/10 text-annie-cyan">
-                {tag.name}
-              </Tag>
-            ))}
-          </div>
+type Section = { id: string; title: string };
 
-          <GlassCard className="p-6 md:p-8">
-            {post.excerpt && (
-              <p className="mb-6 text-base leading-8 text-white/72 border-l-2 border-annie-cyan pl-4 italic">
-                {post.excerpt}
-              </p>
-            )}
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                code({ node, className, children, ...props }) {
-                  const match = /language-(\w+)/.exec(className || '');
-                  const codeString = String(children).replace(/\n$/, '');
-                  const isInline = !match && !codeString.includes('\n');
-                  if (isInline) {
-                    return (
-                      <code className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-sm text-annie-cyan" {...props}>
-                        {children}
-                      </code>
-                    );
-                  }
-                  return (
-                    <SyntaxHighlighter
-                      style={oneDark}
-                      language={match ? match[1] : 'bash'}
-                      PreTag="div"
-                      className="rounded-xl !bg-[#1a1b26] !my-4 text-sm"
-                      customStyle={{
-                        margin: 0,
-                        borderRadius: '0.75rem',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                      }}
-                    >
-                      {codeString}
-                    </SyntaxHighlighter>
-                  );
-                },
-                p({ children }) {
-                  return <p className="mb-4 leading-7 text-white/80">{children}</p>;
-                },
-                h1({ children }) {
-                  return <h1 className="mb-4 mt-8 text-2xl font-bold text-white">{children}</h1>;
-                },
-                h2({ children }) {
-                  return <h2 className="mb-3 mt-6 text-xl font-bold text-white">{children}</h2>;
-                },
-                h3({ children }) {
-                  return <h3 className="mb-2 mt-4 text-lg font-bold text-white">{children}</h3>;
-                },
-                ul({ children }) {
-                  return <ul className="mb-4 list-disc space-y-1 pl-6 text-white/80">{children}</ul>;
-                },
-                ol({ children }) {
-                  return <ol className="mb-4 list-decimal space-y-1 pl-6 text-white/80">{children}</ol>;
-                },
-                li({ children }) {
-                  return <li className="leading-7">{children}</li>;
-                },
-                a({ href, children }) {
-                  return (
-                    <a href={href} className="text-annie-cyan underline hover:text-cyan-400" target="_blank" rel="noopener noreferrer">
-                      {children}
-                    </a>
-                  );
-                },
-                blockquote({ children }) {
-                  return <blockquote className="border-l-2 border-annie-cyan/60 pl-4 italic text-white/60">{children}</blockquote>;
-                },
-                hr() {
-                  return <hr className="my-6 border-white/10" />;
-                },
-                strong({ children }) {
-                  return <strong className="font-bold text-white">{children}</strong>;
-                },
-              }}
-            >
-              {post.content}
-            </ReactMarkdown>
-          </GlassCard>
+function Contents({ sections }: { sections: Section[] }) {
+  const [active, setActive] = useState('');
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const headings = sections.map(section => document.getElementById(section.id));
+    const update = () => {
+      const current = headings.findLast(heading => heading && heading.getBoundingClientRect().top <= 125);
+      setActive(current?.id ?? '');
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, [sections]);
+
+  return (
+    <nav className="article-contents" aria-label="文章目录">
+      <h2><MenuOutlined aria-hidden />文章目录</h2>
+      <button type="button" aria-expanded={open} aria-controls="article-index" onClick={() => setOpen(!open)}>
+        <MenuOutlined aria-hidden />文章目录<DownOutlined aria-hidden rotate={open ? 180 : 0} />
+      </button>
+      <div id="article-index">
+        {sections.map(({ id, title }) => (
+          <a key={id} href={`#${id}`} aria-current={active === id ? 'location' : undefined}>{title}</a>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function Article({ post, back }: { post: BlogPost; back: string }) {
+  const [sections, setSections] = useState<Section[]>([]);
+  // Derive anchors from rendered headings, including inline Markdown but excluding fenced code.
+  const collectSections = useCallback((body: HTMLDivElement | null) => {
+    if (!body) return;
+    const headings = Array.from(body.querySelectorAll(':scope > h2'), (heading, index) => {
+      heading.id = `section-${index + 1}`;
+      return { id: heading.id, title: heading.textContent || '' };
+    });
+    setSections(headings);
+  }, []);
+
+  // Wait for the contents column to take up space before positioning a shared link.
+  useLayoutEffect(() => {
+    const target = sections.find(({ id }) => `#${id}` === window.location.hash);
+    if (target) document.getElementById(target.id)?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [sections]);
+
+  return (
+    <article className="article-layout">
+      <header className="article-heading">
+        <h1>{post.title}</h1>
+        <div className="blog-byline">
+          <BlogMeta post={post} />
+          {post.author?.username && <span>作者 {post.author.username}</span>}
+          {post.tags?.map(({ tag }) => <span className="article-tag" key={tag.id}>#{tag.name}</span>)}
         </div>
-      </Section>
+        {post.excerpt && <p>{post.excerpt}</p>}
+      </header>
+      {sections.length > 1 && <Contents sections={sections} />}
+      <div className="article-body" ref={collectSections}>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{articleBody(post)}</ReactMarkdown>
+      </div>
+      <Link className="article-back" to={back}><ArrowLeftOutlined aria-hidden />返回文章列表</Link>
+    </article>
+  );
+}
+
+const BlogDetail = () => {
+  const { slug = '' } = useParams();
+  const { state } = useLocation();
+  const back = `/blog${state?.search ?? ''}`;
+  const { currentData: post, isFetching, error, refetch } = blogApi.usePostQuery(slug);
+  const failed = error && error !== 404;
+
+  return (
+    <div className="blog-page">
+      <div className="portal-width article-width">
+        <Link className="article-back" to={back}><ArrowLeftOutlined aria-hidden />返回博客</Link>
+        {post ? <Article key={slug} post={post} back={back} /> : isFetching ? (
+          <div className="blog-message" role="status"><Spin size="large" />正在加载文章…</div>
+        ) : (
+          <div className="blog-message" role="alert">
+            <h1>{failed ? '暂时无法加载文章' : '文章不存在或尚未发布'}</h1>
+            {failed && <button className="blog-read" onClick={() => refetch()}>重新加载</button>}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
