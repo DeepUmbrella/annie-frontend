@@ -18,7 +18,8 @@ RUN npm config set registry "${NPM_REGISTRY}" \
   && npm cache clean --force
 
 COPY . .
-RUN npm run build
+# A /blog file or directory would shadow the client route in Nginx.
+RUN npm run build && test ! -e dist/blog
 
 
 # Production stage
