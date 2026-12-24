@@ -1,130 +1,155 @@
-import { Empty, Spin, Tag, Typography } from 'antd';
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import PageHero from '../components/common/PageHero';
-import GlassCard from '../components/common/GlassCard';
-import Section from '../components/common/Section';
-import { getBlogPosts } from '../service/blogService';
+import {
+  AppstoreOutlined, ArrowRightOutlined, BarsOutlined, CloseOutlined, SearchOutlined,
+} from '@ant-design/icons';
+import { Spin } from 'antd';
+import { useLayoutEffect, useRef } from 'react';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
+import { BlogMeta } from '../components/blog/BlogMeta';
+import { summary } from '../components/blog/postText';
+import { blogApi, type BlogPost } from '../service/blogService';
+import './Blog.css';
 
-type BlogPost = {
-  id: string;
-  title: string;
-  slug: string;
-  excerpt?: string;
-  content: string;
-  published: boolean;
-  publishedAt?: string | null;
-  createdAt: string;
-  tags?: Array<{ tag: { id: string; name: string; slug: string } }>;
-};
+function useBlogFilters() {
+  const [params, setParams] = useSearchParams();
+  function change(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
+  return {
+    query: params.get('q') ?? '',
+    search: (text: string) => change('q', text),
+    grid: params.get('view') === 'grid',
+    setGrid: (grid: boolean) => change('view', grid ? 'grid' : ''),
+  };
+}
 
-const { Paragraph } = Typography;
+function FeaturedPost({ post }: { post: BlogPost }) {
+  const { search } = useLocation();
+  return (
+    <Link className="blog-feature" to={`/blog/${encodeURIComponent(post.slug)}`} state={{ search }} aria-labelledby="featured-title">
+      <div className="blog-feature-copy">
+        <div className="blog-byline">
+          <span className="blog-latest">最新发布</span>
+          <BlogMeta post={post} />
+        </div>
+        <h2 id="featured-title">{post.title}</h2>
+        <p>{summary(post)}</p>
+        <span className="blog-read">阅读全文 <ArrowRightOutlined aria-hidden /></span>
+      </div>
+    </Link>
+  );
+}
 
-const Blog = () => {
-  const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [loading, setLoading] = useState(true);
+function Archive({ posts }: { posts: BlogPost[] }) {
+  const { search: returnSearch } = useLocation();
+  const { query, search, grid, setGrid } = useBlogFilters();
+  const keyword = query.trim().toLowerCase();
+  // Number from the oldest post so publishing or searching doesn't shuffle existing covers.
+  const results = posts.map((post, index) => ({
+    post,
+    cover: index === 0 ? 'latest' : (posts.length - index - 1) % 4,
+    excerpt: summary(post),
+  })).filter(({ post, excerpt }, index) => {
+    if (!keyword) return index > 0;
+    const tags = post.tags?.map(({ tag }) => tag.name) ?? [];
+    return [post.title, excerpt, ...tags].some(value => value.toLowerCase().includes(keyword));
+  });
 
-  useEffect(() => {
-    const loadPosts = async () => {
-      try {
-        const response = await getBlogPosts();
-        setPosts(Array.isArray(response.data) ? response.data : []);
-      } catch (error) {
-        console.error('Failed to load blog posts:', error);
-        setPosts([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    void loadPosts();
-  }, []);
-
-  const safePosts = Array.isArray(posts) ? posts : [];
-  const featuredPost = safePosts[0];
+  if (!keyword && !results.length) return null;
 
   return (
-    <div>
-      <PageHero
-        eyebrow="博客"
-        title="AI 开发笔记"
-        description="个人 AI 智能体开发过程中的技术记录与心得分享。"
-      />
-
-      <Section>
-        <div className="mx-auto max-w-6xl space-y-6">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-[2rem] font-semibold tracking-[-0.02em] text-white md:text-[2.5rem] lg:text-[3rem]">
-              最新文章
-            </h2>
-            <span className="text-sm text-white/55">{safePosts.length} 篇</span>
+    <section className="blog-archive" aria-labelledby="archive-title">
+      <div className="blog-row">
+        <h2 id="archive-title">
+          {keyword ? '搜索结果' : '往期文章'}
+          <span aria-live="polite">{results.length} 篇</span>
+        </h2>
+        {results.length > 0 && (
+          <div className="blog-views" role="group" aria-label="文章布局">
+            <button type="button" aria-label="列表视图" title="列表视图" aria-pressed={!grid} onClick={() => setGrid(false)}>
+              <BarsOutlined />
+            </button>
+            <button type="button" aria-label="网格视图" title="网格视图" aria-pressed={grid} onClick={() => setGrid(true)}>
+              <AppstoreOutlined />
+            </button>
           </div>
-
-          {loading ? (
-            <GlassCard className="flex min-h-[240px] items-center justify-center p-8">
-              <Spin size="large" />
-            </GlassCard>
-          ) : !featuredPost ? (
-            <GlassCard className="p-12 text-center">
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={<span className="text-white/72">暂时还没有已发布的文章</span>}
-              />
-            </GlassCard>
-          ) : (
-            <>
-              <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-                <GlassCard className="p-6 md:p-8">
-                  <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-white/55">
-                    <span>{(featuredPost.publishedAt || featuredPost.createdAt)?.slice(0, 10)}</span>
-                    <span>•</span>
-                    <span>{Math.max(1, Math.ceil((featuredPost.content?.length || 0) / 400))} min read</span>
-                  </div>
-                  <Link to={`/blog/${featuredPost.slug}`}>
-                    <h3 className="mb-4 text-[1.8rem] font-semibold tracking-[-0.02em] text-white md:text-[2.25rem] hover:text-annie-cyan transition-colors">
-                      {featuredPost.title}
-                    </h3>
-                  </Link>
-                  <Paragraph className="mb-6 text-base leading-8 text-white/72">
-                    {featuredPost.excerpt || featuredPost.content?.slice(0, 140)}
-                  </Paragraph>
-                  <div className="flex flex-wrap gap-2">
-                    {(featuredPost.tags || []).map(({ tag }) => (
-                      <Tag key={tag.id} className="border border-annie-cyan/20 bg-annie-cyan/10 text-annie-cyan">
-                        {tag.name}
-                      </Tag>
-                    ))}
-                  </div>
-                </GlassCard>
-
-                <GlassCard className="p-6 md:p-8">
-                  <h4 className="mb-4 text-lg font-semibold text-white">文章预览</h4>
-                  <pre className="whitespace-pre-wrap break-words rounded-[1.25rem] border border-white/10 bg-black/20 p-5 text-sm leading-7 text-white/75">
-                    {featuredPost.content?.slice(0, 500)}{featuredPost.content && featuredPost.content?.length > 500 ? '...' : ''}
-                  </pre>
-                </GlassCard>
+        )}
+      </div>
+      {results.length ? (
+        <div className={grid ? 'blog-grid' : 'blog-list'}>
+          {results.map(({ post, cover, excerpt }) => (
+            <Link className="blog-story" key={post.id} to={`/blog/${encodeURIComponent(post.slug)}`} state={{ search: returnSearch }}
+              aria-labelledby={`story-${post.id}`}>
+              <div className="blog-cover" data-cover={cover} />
+              <div className="blog-preview">
+                <BlogMeta post={post} />
+                <h3 id={`story-${post.id}`}>{post.title}</h3>
+                <p>{excerpt}</p>
               </div>
+              <ArrowRightOutlined aria-hidden className="blog-arrow" />
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <div className="blog-message" role="status">
+          <h3>没有找到匹配的文章</h3>
+          <button className="blog-read" onClick={() => search('')}>
+            查看全部文章
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
 
-              {safePosts.length > 1 && (
-                <div className="grid gap-4 md:grid-cols-2">
-                  {safePosts.slice(1).map((post) => (
-                    <GlassCard key={post.id} className="p-6">
-                      <Link to={`/blog/${post.slug}`}>
-                        <h4 className="mb-3 text-xl font-semibold text-white hover:text-annie-cyan transition-colors">
-                          {post.title}
-                        </h4>
-                      </Link>
-                      <Paragraph className="text-sm leading-7 text-white/72">
-                        {post.excerpt || post.content?.slice(0, 120)}
-                      </Paragraph>
-                    </GlassCard>
-                  ))}
-                </div>
-              )}
-            </>
+const Blog = () => {
+  const { data: posts = [], isFetching, isError, refetch } = blogApi.usePostsQuery();
+  const { query, search } = useBlogFilters();
+  const navigation = useNavigationType();
+  const input = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (navigation === 'PUSH') window.scrollTo(0, 0);
+  }, [navigation]);
+
+  return (
+    <div className="blog-page">
+      <div className="portal-width">
+        <div className="blog-row blog-heading">
+          <h1>AI 开发笔记<svg aria-hidden="true" viewBox="0 0 35 32" width="35" height="32">
+            <path fill="#b1a1ff" d="M10 4h4v6h4v4h5v4h-5v4h-4v6h-4v-6H6v-4H1v-4h5v-4h4z"/>
+            <path fill="#90e4ff" d="M27 0h3v4h4v3h-4v4h-3V7h-4V4h4z"/>
+          </svg></h1>
+          {!!posts.length && (
+            <div className="blog-search" role="search">
+              <SearchOutlined aria-hidden />
+              <input ref={input} type="search" placeholder="搜索文章" aria-label="搜索文章" value={query}
+                onChange={event => search(event.target.value)} />
+              {query && <button aria-label="清空搜索" onClick={() => { search(''); input.current?.focus(); }}>
+                <CloseOutlined />
+              </button>}
+            </div>
           )}
         </div>
-      </Section>
+        {isFetching && <div className="blog-message" role="status"><Spin size="large" />正在加载文章…</div>}
+        {isError && (
+          <div className="blog-message" role="alert">
+            <h2>暂时无法加载文章</h2>
+            <button className="blog-read" onClick={() => refetch()}>重新加载</button>
+          </div>
+        )}
+        {!isFetching && !isError && !posts.length && (
+          <div className="blog-feature">
+            <div className="blog-feature-copy">
+              <h2>还没有发布笔记</h2>
+              <Link className="blog-read" to="/features">浏览技术专题 <ArrowRightOutlined aria-hidden /></Link>
+            </div>
+          </div>
+        )}
+        {!!posts.length && !query.trim() && <FeaturedPost post={posts[0]} />}
+        {!!posts.length && <Archive posts={posts} />}
+      </div>
     </div>
   );
 };
