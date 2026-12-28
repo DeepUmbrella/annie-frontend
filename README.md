@@ -21,9 +21,9 @@
 
 ## 网页游戏
 
-在 [src/games.ts](src/games.ts) 登记版本。第一项显示在推荐位，其余版本列入横版试验场。每个版本在 `public/arcade/` 下提供与 id 同名的 HTML、WebP 实机封面和 MP4 实机录像。游戏只在点击试玩后载入，录像只在打开演示时加载。HTML 运行在主站同源 iframe 内，只接入经过检查的本站代码。
+主站保留 `/games` 和 `/games/:gameId`，进入页面时从 [独立游戏库](https://games.linany.com/catalog.json) 加载清单。上架、更新、下架和设置推荐版本都在 [linany-arcade](https://github.com/DeepUmbrella/linany-arcade) 里完成，无需重新部署主站。游戏资源与视频按需加载，主站只接收来自游戏库指定目录的资源路径。
 
-静态资源单独放在 `/arcade/` 下。不要创建 `public/games/`，否则会遮挡主站的 `/games` 路由。横版版本共用 foundry.png，赤沙盆地使用 sand.png、atlas.png、gate.png 和 touch.js，画面适配见 screen.css。修改后运行 `npm run build` 和 `npm run test:e2e -- home.spec.ts games.spec.ts`。
+开发时可将 `VITE_ARCADE_ORIGIN` 设为本地游戏库的源地址。本地预览服务需允许当前开发源读取清单及嵌入游戏。运行 `npm run test:e2e -- home.spec.ts games.spec.ts` 测试入口、清单切换与故障恢复。指定环境变量 `ARCADE_DIST`（默认 `../../linany-arcade/dist`）后可离线验收游戏与视频。
 
 ## 接入反馈中心
 

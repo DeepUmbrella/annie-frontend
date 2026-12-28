@@ -4,6 +4,10 @@
   min-height: calc(100dvh - 80px);
 }
 .arcade-page { padding: 30px 0 72px; }
+.arcade-group + .arcade-group { margin-top: clamp(36px, 4vw, 64px); }
+.arcade-feature { scroll-margin-top: 93px; }
+.arcade-status { padding: 48px 16px; text-align: center; color: #c8d4ec; }
+.arcade-status button { margin-left: 8px; color: #ffcb7c; text-decoration: underline; }
 :is(.arcade-page, .arcade-player) :is(a, button, video):focus-visible {
   outline: 3px solid #92edff;
   outline-offset: 3px;
@@ -54,7 +58,7 @@
 .arcade-series { gap: 10px; color: #ffce83; font-size: 17px; font-weight: 700; letter-spacing: .08em; }
 .arcade-series::before { content: ''; height: 15px; width: 11px; border-inline: 4px solid; transform: skew(-20deg); margin-right: 2px; }
 .arcade-series span { font-size: 11px; letter-spacing: .19em; }
-.arcade-feature #featured-game { font-size: clamp(48px,4.6vw,72px); font-weight: 800; line-height: 1.28; margin: 8px 0 14px; }
+.arcade-feature > div > h2 { font-size: clamp(48px,4.6vw,72px); font-weight: 800; line-height: 1.28; margin: 8px 0 14px; }
 .arcade-intro {
   width: min(29vw, 410px);
   color: #e8e9f5;
@@ -173,7 +177,7 @@ body:has(.arcade-dialog[open]) { overflow: hidden; }
   .arcade-feature::after { background: linear-gradient(0deg,#10162a 46%,transparent 70%); }
   .arcade-series { font-size: 14px; }
   .arcade-series span { font-size: 10px; }
-  .arcade-feature #featured-game { font-size: 36px; margin: 5px 0 8px; }
+  .arcade-feature > div > h2 { font-size: 36px; margin: 5px 0 8px; }
   .arcade-intro { width: auto; font-size: 14px; }
   .arcade-buttons { gap: 9px; margin-top: 17px; }
   .arcade-buttons > * { flex: auto; padding-inline: 7px; }
