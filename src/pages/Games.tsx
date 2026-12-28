@@ -4,7 +4,7 @@ import {
   ArrowLeftOutlined, ArrowRightOutlined, CloseOutlined, FullscreenOutlined,
   PlayCircleFilled, PlayCircleOutlined,
 } from '@ant-design/icons';
-import { games, type Game } from '../games';
+import { fetchGames, type Game, type GameSeries } from '../games';
 import './Games.css';
 
 function useGameTitle(title: string) {
@@ -43,7 +43,7 @@ function Demo({ game, featured = false }: { game: Game; featured?: boolean }) {
     setError(false);
     if (!dialog.current!.open) dialog.current!.showModal();
     // Start from a user gesture and keep every trailer off the initial network path.
-    player.src = '/arcade/' + game.id + '.mp4';
+    player.src = game.video;
     void player.play().catch(() => {
       // Browsers may require a second tap on the native controls.
     });
@@ -59,10 +59,10 @@ function Demo({ game, featured = false }: { game: Game; featured?: boolean }) {
     <>
       <button type="button" className={featured ? 'arcade-watch' : 'arcade-still'} onClick={show}
         aria-label={'观看' + game.title + '实机演示'} aria-haspopup="dialog">
-        {!featured && <img src={'/arcade/' + game.id + '.webp'} width="1200" height="544" loading="lazy" alt="" />}
+        {!featured && <img src={game.cover} width="1200" height="544" loading="lazy" alt="" />}
         <span>
           {featured ? <PlayCircleOutlined aria-hidden /> : <PlayCircleFilled aria-hidden />}
-          实机演示 <small>{game.duration}</small>
+          实机演示 {game.duration && <small>{game.duration}</small>}
         </span>
       </button>
       <dialog ref={dialog} className="arcade-dialog" aria-label={game.title + '实机演示'} onClose={unload}
@@ -84,47 +84,86 @@ function Demo({ game, featured = false }: { game: Game; featured?: boolean }) {
   );
 }
 
-export function Games() {
-  useGameTitle('游戏厅');
+function useCatalog() {
+  const [catalog, setCatalog] = useState<GameSeries[]>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      controller.abort();
+      setFailed(true);
+    }, 12000);
+    fetchGames(controller.signal)
+      .then(groups => { if (!controller.signal.aborted) setCatalog(groups); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [attempt]);
+  const status = failed ? (
+    <p className="arcade-status" role="alert">
+      游戏清单加载失败。<button onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>重新加载</button>
+    </p>
+  ) : <p className="arcade-status" role="status">正在加载游戏清单…</p>;
+  return { catalog, status };
+}
+
+function Gallery({ catalog }: { catalog: GameSeries[] }) {
   const { state } = useLocation();
   useLayoutEffect(() => {
-    // A homepage tile can be a full viewport below the fold on phones.
     const card = document.getElementById('game-' + state?.returnGame);
     if (card) card.scrollIntoView({ block: 'nearest' });
     else window.scrollTo(0, 0);
   }, [state]);
-  const [featured, ...more] = games;
+
+  if (!catalog.length) return <p className="arcade-status">暂时没有上架的游戏。</p>;
+  return catalog.map(({ id, title, titleEn, featured, more }, index) => (
+    <div className="arcade-group" key={id}>
+      <section className="arcade-feature" id={'game-' + featured.id} aria-labelledby={'featured-' + id}>
+        <img src={featured.cover} alt="" width="1280" height="720"
+          fetchPriority={index ? 'auto' : 'high'} loading={index ? 'lazy' : 'eager'} />
+        <div>
+          <p className="arcade-series">
+            {title === featured.title ? '推荐试玩' : title} {titleEn && <span lang="en">{titleEn}</span>}
+          </p>
+          <h2 id={'featured-' + id}>{featured.title}</h2>
+          <p className="arcade-intro">{featured.description}</p>
+          <div className="arcade-buttons">
+            <PlayLink game={featured} />
+            <Demo game={featured} featured />
+          </div>
+        </div>
+      </section>
+      {more.length > 0 && <section aria-labelledby={'archive-' + id} className="arcade-archive">
+        <h2 id={'archive-' + id}>{title} · 其他版本</h2>
+        <div className="arcade-grid">
+          {more.map(game => (
+            <article id={'game-' + game.id} key={game.id}>
+              <Demo game={game} />
+              <Link className="arcade-enter" to={'/games/' + game.id} aria-label={'开始试玩' + game.title}>
+                <h3>{game.title}</h3>
+                <p>{game.description}</p>
+                <span>开始试玩 <ArrowRightOutlined aria-hidden /></span>
+              </Link>
+            </article>
+          ))}
+        </div>
+      </section>}
+    </div>
+  ));
+}
+
+export function Games() {
+  useGameTitle('游戏厅');
+  const { catalog, status } = useCatalog();
   return (
     <div className="arcade-page">
       <div className="portal-width">
         <h1><Gamepad /> 游戏厅</h1>
-        <section className="arcade-feature" aria-labelledby="featured-game">
-          <img src={'/arcade/' + featured.id + '.webp'} alt="" width="1280" height="720" fetchPriority="high" />
-          <div>
-            <p className="arcade-series">灰烬公路 <span lang="en">ASH ROAD</span></p>
-            <h2 id="featured-game">{featured.title}</h2>
-            <p className="arcade-intro">{featured.description}</p>
-            <div className="arcade-buttons">
-              <PlayLink game={featured} />
-              <Demo game={featured} featured />
-            </div>
-          </div>
-        </section>
-        <section aria-labelledby="other-games" className="arcade-archive">
-          <h2 id="other-games">横版试验场</h2>
-          <div className="arcade-grid">
-            {more.map(game => (
-              <article id={'game-' + game.id} key={game.id}>
-                <Demo game={game} />
-                <Link className="arcade-enter" to={'/games/' + game.id} aria-label={'开始试玩' + game.title}>
-                  <h3>{game.title}</h3>
-                  <p>{game.description}</p>
-                  <span>开始试玩 <ArrowRightOutlined aria-hidden /></span>
-                </Link>
-              </article>
-            ))}
-          </div>
-        </section>
+        {catalog ? <Gallery catalog={catalog} /> : status}
       </div>
     </div>
   );
@@ -134,8 +173,15 @@ export function GamePlayer() {
   const { gameId } = useParams();
   const frame = useRef<HTMLIFrameElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const game = games.find(item => item.id === gameId);
+  const { catalog, status } = useCatalog();
+  const game = catalog?.flatMap(group => [group.featured, ...group.more]).find(item => item.id === gameId);
   useGameTitle(game?.title ?? '游戏厅');
+  if (!catalog) return (
+    <main className="arcade-player">
+      <div className="arcade-controls"><Link to="/games"><ArrowLeftOutlined aria-hidden /> 游戏厅</Link></div>
+      {status}
+    </main>
+  );
   if (!game) return <Navigate to="/games" replace />;
 
   async function fullscreen() {
@@ -160,7 +206,7 @@ export function GamePlayer() {
           <FullscreenOutlined aria-hidden /> {expanded ? '退出全屏' : '全屏'}
         </button>
       </div>
-      <iframe key={game.id} ref={frame} title={game.title} src={'/arcade/' + game.id + '.html'}
+      <iframe key={game.id} ref={frame} title={game.title} src={game.entry}
         onLoad={e => e.currentTarget.focus()} allowFullScreen />
     </main>
   );
