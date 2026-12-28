@@ -7,6 +7,7 @@
 | `/` | 浏览应用，进入站内栏目 |
 | [海克斯麻将](https://rooms.linany.com/) | 四人线下川麻的横屏网页应用，独立部署 |
 | `/chat` | 使用 Annie 对话 |
+| `/games`、`/games/:gameId` | 浏览游戏厅，观看实机录像，在浏览器中试玩 |
 | `/blog`、`/blog/:slug` | 浏览博客和文章，保留原有分享链接 |
 | `/docs`、`/features` | 开发者文档和技术专题 |
 | `/contact` | 关于本站和反馈表单 |
@@ -17,6 +18,12 @@
 ## 接入应用
 
 在 [src/portal.ts](src/portal.ts) 维护导航和首页入口。站内页面使用相对路径，在 [App.tsx](src/App.tsx) 注册路由。外部应用使用已启用的 HTTPS 地址，保持独立部署。应用图标放在 [public/portal](public/portal)。加入入口时同步检查手机导航、跳转地址和 [首页测试](tests/e2e/home.spec.ts)。新增或修改入口后需要发布主站，单独发布外部应用不会更新首页。
+
+## 网页游戏
+
+在 [src/games.ts](src/games.ts) 登记版本。第一项显示在推荐位，其余版本列入横版试验场。每个版本在 `public/arcade/` 下提供与 id 同名的 HTML、WebP 实机封面和 MP4 实机录像。游戏只在点击试玩后载入，录像只在打开演示时加载。HTML 运行在主站同源 iframe 内，只接入经过检查的本站代码。
+
+静态资源单独放在 `/arcade/` 下。不要创建 `public/games/`，否则会遮挡主站的 `/games` 路由。横版版本共用 foundry.png，赤沙盆地使用 sand.png、atlas.png、gate.png 和 touch.js，画面适配见 screen.css。修改后运行 `npm run build` 和 `npm run test:e2e -- home.spec.ts games.spec.ts`。
 
 ## 接入反馈中心
 

@@ -20,6 +20,7 @@ test('个人博客首页保留开发笔记、Annie 对话和其他栏目', async
   const apps = page.getByRole('region', { name: '博客栏目' });
   await expect(apps.getByRole('link', { name: /技术专题/ })).toHaveAttribute('href', '/features');
   await expect(apps.getByRole('link', { name: /Annie 对话/ })).toHaveAttribute('href', '/chat');
+  await expect(apps.getByRole('link', { name: /进入游戏厅/ })).toHaveAttribute('href', '/games');
   await expect(apps.getByRole('link', { name: /开发者文档/ })).toHaveAttribute('href', '/docs');
   await page.getByRole('link', { name: '开发笔记' }).click();
   await expect(page).toHaveURL(/\/blog$/);

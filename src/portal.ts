@@ -2,6 +2,7 @@ export const navigation = [
   { label: '首页', to: '/' },
   { label: 'Annie 对话', to: '/chat' },
   { label: '博客', to: '/blog' },
+  { label: '游戏', to: '/games' },
   { label: '技术专题', to: '/features' },
   { label: '文档', to: '/docs' },
   { label: '关于', to: '/contact' },
@@ -11,6 +12,10 @@ export const applications = [
   {
     name: 'Annie 对话', to: '/chat', art: 'chat',
     description: '向 AI 提问或继续上次对话。', action: '开始对话',
+  },
+  {
+    name: '游戏', to: '/games', art: 'games',
+    description: '试玩网页游戏，观看实机演示。', action: '进入游戏厅',
   },
   {
     name: '技术专题', to: '/features', art: 'topics',

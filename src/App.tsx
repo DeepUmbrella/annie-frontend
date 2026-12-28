@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { ConfigProvider, Layout } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
@@ -6,6 +6,7 @@ import { store } from './store';
 import Header from './components/common/Header';
 import Footer from './components/common/Footer';
 import Home from './pages/Home';
+import { Games, GamePlayer } from './pages/Games';
 import Features from './pages/Features';
 import Docs from './pages/Docs';
 import Blog from './pages/Blog';
@@ -16,6 +17,16 @@ import Profile from './pages/Profile';
 import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
 import './index.css';
+
+function PortalLayout() {
+  return (
+    <Layout className="min-h-screen bg-transparent text-annie-text">
+      <Header />
+      <Layout.Content className="flex-1"><Outlet /></Layout.Content>
+      <Footer />
+    </Layout>
+  );
+}
 
 function App() {
   return (
@@ -59,28 +70,26 @@ function App() {
         },
       }}>
         <Router>
-          <Layout className="min-h-screen bg-transparent text-annie-text">
-            <Header />
-            <Layout.Content className="flex-1">
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/features" element={<Features />} />
-                <Route path="/docs" element={<Docs />} />
-                <Route path="/blog" element={<Blog />} />
-                <Route path="/blog/:slug" element={<BlogDetail />} />
-                <Route path="/chat" element={<Chat />} />
-                <Route path="/contact" element={<Contact about />} />
-                <Route path="/feedback" element={<Contact />} />
-                <Route path="/feedback/mine" element={<Contact view="mine" />} />
-                <Route path="/feedback/manage" element={<Contact view="manage" />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="*" element={<Navigate to="/" />} />
-              </Routes>
-            </Layout.Content>
-            <Footer />
-          </Layout>
+          <Routes>
+            <Route path="/games/:gameId" element={<GamePlayer />} />
+            <Route element={<PortalLayout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/games" element={<Games />} />
+              <Route path="/features" element={<Features />} />
+              <Route path="/docs" element={<Docs />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogDetail />} />
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/contact" element={<Contact about />} />
+              <Route path="/feedback" element={<Contact />} />
+              <Route path="/feedback/mine" element={<Contact view="mine" />} />
+              <Route path="/feedback/manage" element={<Contact view="manage" />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="*" element={<Navigate to="/" />} />
+            </Route>
+          </Routes>
         </Router>
       </ConfigProvider>
     </Provider>

@@ -14,6 +14,7 @@ const Footer = () => {
         </Link>
         <div className="flex flex-wrap gap-x-6 gap-y-4 [&_a:hover]:text-white">
           <Link to="/blog">博客</Link>
+          <Link to="/games">游戏</Link>
           <Link to="/features">技术专题</Link>
           <Link to="/docs">开发者文档</Link>
           <a href="https://platform.minimaxi.com/subscribe/token-plan?code=H74avrqWBT&source=link" target="_blank" rel="noopener noreferrer">
