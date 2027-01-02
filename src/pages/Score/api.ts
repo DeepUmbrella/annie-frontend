@@ -1,7 +1,10 @@
 import { buildApiUrl } from '../../service/api';
 
 export type Player = { seat: number; name: string; score: number };
+export type Swap = { id: string; from: number; to: number; expiresAt: number };
 export type Room = {
+  seatVersion: number;
+  swap: Swap | null;
   code: string;
   size: number;
   revision: number;

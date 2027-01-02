@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCode } from 'antd';
 import { ArrowLeftOutlined, ArrowRightOutlined, CheckCircleFilled, CopyOutlined, EditOutlined,
-  QrcodeOutlined, RightOutlined, TeamOutlined } from '@ant-design/icons';
+  QrcodeOutlined, RightOutlined, SwapOutlined, TeamOutlined } from '@ant-design/icons';
 import { codePattern, displayCode, displayScore, requestRoom, RoomError, roomPath, saved, save,
   type Room, type Player } from './api';
 import RoundTable from './RoundTable';
@@ -48,6 +48,34 @@ function History({ room, all = false }: { room: Room; all?: boolean }) {
 }
 
 type Payment = { to: Player; ticket: string };
+type Decision = 'accept' | 'decline' | 'cancel';
+type Panel = 'invite' | 'history' | 'pick' | 'rename' | 'choose'
+  | { seat: number; ticket: string } | { empty: number; version: number } | null;
+type Action = { seat: number } | { nickname: string } | { payment: Payment; points: number }
+  | { move: number; version: number } | { respond: Decision; id: string };
+
+function SwapBar({ room, busy, answer }: {
+  room: Room; busy: boolean; answer: (action: Decision, id: string) => void;
+}) {
+  const swap = room.swap!;
+  const incoming = swap.to === room.me?.seat;
+  const seat = incoming ? swap.from : swap.to;
+  const person = room.players.find(p => p.seat === seat)!;
+  return (
+    <section className="sc-swap-bar" aria-label="换座请求" aria-live="polite">
+      <div>
+        <b>{incoming ? person.name + ' 想和你换座' : '等待 ' + person.name + ' 同意'}</b>
+        <small>{room.me?.seat} ↔ {seat} 号位 · 60 秒有效</small>
+      </div>
+      {incoming ? (
+        <>
+          <button disabled={busy} onClick={() => answer('decline', swap.id)}>拒绝</button>
+          <button className="sc-primary" disabled={busy} onClick={() => answer('accept', swap.id)}>同意换座</button>
+        </>
+      ) : <button disabled={busy} onClick={() => answer('cancel', swap.id)}>撤回请求</button>}
+    </section>
+  );
+}
 
 function Amount({ payment, confirm, close, busy, error }: {
   payment: Payment; confirm: (points: number) => void; close: () => void; busy: boolean; error: string;
@@ -87,13 +115,25 @@ export default function TableRoom({ code }: { code: string }) {
   const [network, setNetwork] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [panel, setPanel] = useState<'invite' | 'history' | 'pick' | 'rename' | { seat: number; ticket: string } | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const latest = useRef<Room | undefined>(undefined);
   const [notice, setNotice] = useState('');
   const close = () => { setPanel(null); setError(''); };
 
   function sync(next: Room) {
-    setRoom(previous => previous && previous.revision >= next.revision ? previous : next);
     setNetwork('');
+    const prev = latest.current;
+    // Expired swap requests disappear on a read without a new room revision.
+    if (prev && (prev.revision > next.revision ||
+      (prev.revision === next.revision && !(prev.swap && !next.swap)))) return;
+    latest.current = next;
+    setRoom(next);
+    if (next.swap) setPanel(open => open === 'choose' ? null : open);
+    if (prev?.me && next.me && prev.me.seat !== next.me.seat) {
+      setNotice('已换到 ' + next.me.seat + ' 号位');
+    } else if (prev?.swap && !next.swap) {
+      setNotice('换座请求已结束，座位不变');
+    }
   }
 
   useEffect(() => {
@@ -156,14 +196,16 @@ export default function TableRoom({ code }: { code: string }) {
   const me = room.players.find(p => p.seat === room.me?.seat);
   const others = room.players.filter(p => p !== me);
   const full = room.players.length === room.size;
-  // Keep the selected seat fixed, but show the latest nickname while the sheet is open.
-  const target = typeof panel === 'object' ? panel : null;
-  const recipient = target && others.find(p => p.seat === target.seat);
+  const choosing = panel === 'choose';
+  const vacancy = panel && typeof panel === 'object' && 'empty' in panel ? panel : null;
+  const target = panel && typeof panel === 'object' && 'ticket' in panel ? panel : null;
+  // A rename updates the dialog. A move invalidates the ticket before a new occupant can appear.
+  const recipient = target && target.ticket === room.me?.ticket && others.find(p => p.seat === target.seat);
   const payment = target && recipient ? { to: recipient, ticket: target.ticket } : null;
   const canRename = !!name.trim() && name.trim() !== me?.name && !busy;
   const invite = () => setPanel('invite');
 
-  async function submit(action: { seat: number } | { nickname: string } | { payment: Payment; points: number }) {
+  async function submit(action: Action) {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -176,6 +218,12 @@ export default function TableRoom({ code }: { code: string }) {
         sync(await requestRoom('/' + code + '/nickname', { name: action.nickname }));
         save('name', action.nickname);
         setNotice('昵称已更新');
+      } else if ('move' in action) {
+        sync(await requestRoom('/' + code + '/seats/move', { seat: action.move, seatVersion: action.version }));
+      } else if ('respond' in action) {
+        sync(await requestRoom('/' + code + '/seats/respond', { id: action.id, action: action.respond }));
+        if (action.respond === 'cancel') setNotice('已撤回换座请求');
+        if (action.respond === 'decline') setNotice('已拒绝换座请求');
       } else {
         const { payment: { ticket, to }, points } = action;
         sync(await requestRoom('/' + code + '/transfers', { ticket, to: to.seat, points }));
@@ -224,12 +272,22 @@ export default function TableRoom({ code }: { code: string }) {
             <span className="sc-mine">{me.name}</span>
             <EditOutlined /> 改名
           </button>
+          {!room.swap && <button className="sc-change" disabled={busy || !!network}
+            onClick={() => { setError(''); setPanel(choosing ? null : 'choose'); }}>
+            <SwapOutlined aria-hidden /> {choosing ? '取消换座' : '换座'}
+          </button>}
         </div>
       )}
-      {error && !payment && panel !== 'rename' && <p role="alert" className="sc-error">{error}</p>}
-      <RoundTable room={room} busy={busy || !!network} join={seat => void submit({ seat })} give={give}
-        pick={() => others.length ? setPanel('pick') : invite()} invite={invite} />
-      {me && (
+      {error && !target && !vacancy && panel !== 'rename' && <p role="alert" className="sc-error">{error}</p>}
+      <RoundTable key={room.seatVersion} room={room} busy={busy || !!network}
+        join={seat => void submit({ seat })} give={give} pick={() => others.length ? setPanel('pick') : invite()}
+        empty={seat => room.swap ? invite() : setPanel({ empty: seat, version: room.seatVersion })}
+        move={choosing ? seat => void submit({ move: seat, version: room.seatVersion }) : undefined} />
+      {me && room.swap ? (
+        <SwapBar room={room} busy={busy || !!network} answer={(respond, id) => void submit({ respond, id })} />
+      ) : choosing ? (
+        <p className="sc-hint sc-change-hint">点空位直接换座，点其他人发出换座请求</p>
+      ) : me && (
         <p className="sc-hint" aria-live="polite">
           {notice ? <span><CheckCircleFilled /> {notice}</span> : others.length
             ? '从中间滑向对方，松手选分'
@@ -245,6 +303,26 @@ export default function TableRoom({ code }: { code: string }) {
         </section>
       )}
       {!me && !full && <button className="sc-action sc-secondary" onClick={invite}><QrcodeOutlined /> 出示房间二维码</button>}
+      {vacancy && (
+        <Sheet title={vacancy.empty + ' 号空位'} busy={busy} close={close}>
+          {error && <p className="sc-error" role="alert">{error}</p>}
+          {vacancy.version !== room.seatVersion || room.swap ? (
+            <button className="sc-action sc-secondary" onClick={close}>座位有变化，返回圆桌</button>
+          ) : (
+            <button className="sc-action sc-primary" disabled={busy}
+              onClick={() => void submit({ move: vacancy.empty, version: vacancy.version })}>
+              <SwapOutlined aria-hidden /> 换到 {vacancy.empty} 号位
+            </button>
+          )}
+          <button className="sc-action sc-secondary" disabled={busy} onClick={invite}><QrcodeOutlined /> 邀请朋友入座</button>
+        </Sheet>
+      )}
+      {target && !payment && (
+        <Sheet title="请重新选择给分对象" close={close}>
+          <p className="sc-muted">座位或给分记录已更新，请返回圆桌核对。</p>
+          <button className="sc-action sc-primary" onClick={close}>返回圆桌</button>
+        </Sheet>
+      )}
       {panel === 'rename' && me && (
         <Sheet title="修改昵称" busy={busy} close={close}>
           <p className="sc-muted">最多 8 个字，不能和同桌的人重名。</p>

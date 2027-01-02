@@ -160,8 +160,16 @@
 .score-page .sc-name input:focus { outline: none; }
 .sc-status { margin: 10px 0 -12px; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .sc-status > span .anticon { font-size: 17px; margin-right: 3px; }
-.sc-rename { display: flex; align-items: center; min-height: 44px; gap: 5px; min-width: 0; color: var(--lime); }
-.sc-rename .anticon { font-size: 16px; }
+.sc-rename { margin-left: auto; display: flex; align-items: center; min-height: 44px; gap: 5px; min-width: 0; color: var(--lime); }
+.sc-rename .anticon, .sc-change .anticon { font-size: 16px; }
+.sc-change {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: var(--lime);
+}
+.sc-change::before { content: ''; height: 14px; border-left: 1px solid #e1ffe545; margin-right: 5px; }
 .sc-mine { margin-right: 5px; color: #e6f2ea; text-overflow: ellipsis; overflow: hidden; }
 .sc-nickname { margin: 18px 0; padding-inline: 16px; font-size: 18px; }
 .sc-table {
@@ -266,6 +274,23 @@
 .sc-trail { position: absolute; inset: 0; pointer-events: none; color: var(--lime); z-index: 1; }
 .sc-hint { text-align: center; color: #c4d8ce; font-size: 14px; min-height: 42px; margin-top: -10px; line-height: 42px; }
 .sc-hint button, .sc-hint span { color: var(--lime); }
+.sc-change-hint { color: var(--lime); font-size: clamp(13px, 3.6vw, 15px); }
+.sc-choose b { font-size: 1.22em; color: white; }
+.sc-choose .anticon { color: var(--lime); }
+.sc-swap-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #22463a;
+  border: 1px solid #c7ff8555;
+  border-radius: 17px;
+  padding: 12px;
+  margin-top: -6px;
+  font-size: 14px;
+}
+.sc-swap-bar div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sc-swap-bar small { display: block; font-size: 12px; margin-top: 3px; color: #bfdbcb; }
+.sc-swap-bar button { min-height: 44px; border-radius: 12px; min-width: 44px; padding: 0 8px; font-weight: 600; }
 .sc-history { margin-top: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
 .sc-history .sc-row { min-height: 48px; }
 .sc-history h2 { font-size: 17px; font-weight: 620; }

@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import { PlusOutlined, TeamOutlined } from '@ant-design/icons';
+import { PlusOutlined, SwapOutlined, TeamOutlined } from '@ant-design/icons';
 import { displayScore, type Player, type Room } from './api';
 
 type Props = {
@@ -8,7 +8,8 @@ type Props = {
   join: (seat: number) => void;
   give: (player: Player) => void;
   pick: () => void;
-  invite: () => void;
+  empty: (seat: number) => void;
+  move?: (seat: number) => void;
 };
 
 type Drag = { x: number; y: number; target?: Player };
@@ -18,12 +19,13 @@ function Points({ score, large = false }: { score: number; large?: boolean }) {
   return <strong style={{ fontSize: text.length > 4 ? ((large ? 10 : 6.5) / text.length) + 'em' : undefined }}>{text}</strong>;
 }
 
-export default function RoundTable({ room, busy, join, give, pick, invite }: Props) {
+export default function RoundTable({ room, busy, join, give, pick, empty, move }: Props) {
   const table = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const moved = useRef(false);
   const origin = useRef({ x: 0, y: 0 });
   const me = room.players.find(p => p.seat === room.me?.seat);
+  const centered = move ? undefined : me;
 
   function point(e: PointerEvent<HTMLButtonElement>): Drag {
     const box = table.current!.getBoundingClientRect();
@@ -52,7 +54,7 @@ export default function RoundTable({ room, busy, join, give, pick, invite }: Pro
     e.currentTarget.setPointerCapture(e.pointerId);
   }
 
-  function move(e: PointerEvent<HTMLButtonElement>) {
+  function traceDrag(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
     if (Math.hypot(e.clientX - origin.current.x, e.clientY - origin.current.y) > 6) moved.current = true;
     if (moved.current) setDrag(point(e));
@@ -73,24 +75,32 @@ export default function RoundTable({ room, busy, join, give, pick, invite }: Pro
       <div className="sc-felt" />
       {Array.from({ length: room.size }, (_, i) => {
         const seat = i + 1;
-        if (seat === me?.seat) return null;
-        // Before joining, seat 1 is at the bottom. Afterwards rotate the
-        // original table to put my seat at the bottom, then move only me.
-        const angle = 2 * Math.PI * (seat - (me?.seat ?? 1)) / room.size;
+        if (seat === centered?.seat) return null;
+        // Both seat pickers show the original layout with seat 1 at the bottom.
+        const angle = 2 * Math.PI * (seat - (centered?.seat ?? 1)) / room.size;
         const player = room.players.find(p => p.seat === seat);
         const active = drag?.target?.seat === seat;
-        const label = player
-          ? (me ? '给 ' + player.name + ' 记分' : seat + ' 号座位，' + player.name + ' 已入座')
-          : (me ? '邀请好友加入 ' + seat + ' 号座位' : '加入 ' + seat + ' 号座位');
+        const own = me && seat === me.seat;
+        let label: string;
+        if (own) label = '我的座位，' + seat + ' 号';
+        else if (!me) label = player ? seat + ' 号座位，' + player.name + ' 已入座' : '加入 ' + seat + ' 号座位';
+        else if (move) label = player ? '请求与 ' + player.name + ' 换座' : '换到 ' + seat + ' 号位';
+        else label = player ? '给 ' + player.name + ' 记分' : seat + ' 号空位，换座或邀请';
+        function selectSeat() {
+          if (!me) join(seat);
+          else if (move) move(seat);
+          else if (player) give(player);
+          else empty(seat);
+        }
         return (
-          <button key={seat} data-seat={seat} aria-label={label} disabled={busy || (!!player && !me)}
+          <button key={seat} data-seat={seat} aria-label={label} disabled={busy || own || (!!player && !me)}
             style={{ left: 50 - Math.sin(angle) * 37.5 + '%', top: 50 + Math.cos(angle) * 37.5 + '%' }}
-            className={'sc-seat ' + (player ? 'sc-taken' : 'sc-empty') + (active ? ' sc-hit' : '')}
-            onClick={() => !me ? join(seat) : player ? give(player) : invite()}>
+            className={'sc-seat ' + (player ? 'sc-taken' : 'sc-empty') + (active || own ? ' sc-hit' : '')}
+            onClick={selectSeat}>
             {player ? (
               <>
                 <small>{seat}</small>
-                <span className="sc-seat-name">{player.name}</span>
+                <span className="sc-seat-name">{own ? '我' : player.name}</span>
                 <Points score={player.score} />
               </>
             ) : (
@@ -105,10 +115,12 @@ export default function RoundTable({ room, busy, join, give, pick, invite }: Pro
           {!drag.target && <circle cx={drag.x} cy={drag.y} r="2" fill="currentColor" />}
         </svg>
       )}
-      {me ? (
+      {move ? (
+        <div className="sc-center sc-choose"><SwapOutlined /><b>选择新座位</b><span>当前 {me?.seat} 号</span></div>
+      ) : me ? (
         <button data-seat={me.seat} disabled={busy} className={'sc-me' + (drag ? ' sc-dragging' : '')}
           onContextMenu={e => e.preventDefault()}
-          onPointerDown={start} onPointerMove={move} onPointerUp={end}
+          onPointerDown={start} onPointerMove={traceDrag} onPointerUp={end}
           onPointerCancel={() => setDrag(null)} onLostPointerCapture={() => setDrag(null)}
           onClick={e => { if (!moved.current || e.detail === 0) pick(); }}>
           <span>我 · {me.seat} 号</span>
