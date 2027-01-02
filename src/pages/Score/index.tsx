@@ -96,10 +96,10 @@ function Lobby() {
         <Sheet title="怎么玩" close={close}>
           <ol className="sc-help">
             <li>一个人建房，选好人数。点击「邀请」，其他人扫码或输入房间号加入。</li>
-            <li>按实际座次点空位入座。你的按钮会移到正中间，其他人按座次围着你。</li>
+            <li>按实际座次点空位入座。你的按钮会移到正中间，其他人按座次围着你。点昵称旁的「改名」就能修改自己的昵称。</li>
             <li>从中间滑到对方的名字上，选分或输入分数，确认后你扣分、对方加分。每人从 0 分开始，可以是负分。</li>
           </ol>
-          <p className="sc-muted">请用同一个浏览器回到原座位。房间在最后一次入座或给分的 24 小时后过期。</p>
+          <p className="sc-muted">请用同一个浏览器回到原座位。房间在最后一次入座、改名或给分的 24 小时后过期。</p>
           <button className="sc-action sc-primary" onClick={close}>知道了</button>
         </Sheet>
       )}

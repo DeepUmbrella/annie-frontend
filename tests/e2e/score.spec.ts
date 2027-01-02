@@ -139,3 +139,60 @@ test('相机不可用时可从相册识别，也可输入房间号', async ({ pa
     await guest.close();
   }
 });
+
+test('游客入座后可以改名，其他人的给分弹窗和记录同步更新', async ({ page, browser }) => {
+  test.skip(process.env.E2E_SCORE !== '1', '需要启用 Redis 的主站 API');
+  await page.goto('/score');
+  await page.getByText('创建房间').tap();
+  await page.getByText('创建 4 人房').tap();
+  await page.getByLabel('昵称').fill('小鱼');
+  await page.getByLabel('加入 1 号座位').tap();
+  await expect(page.locator('.sc-me')).toBeVisible();
+  const guest = await browser.newPage({ ...mobile, viewport: { width: 320, height: 640 } });
+  try {
+    await guest.goto(page.url());
+    await guest.getByLabel('加入 3 号座位').tap();
+    const change = guest.getByRole('button', { name: '改名', exact: true });
+    const input = guest.getByLabel('新昵称');
+    const save = guest.getByRole('button', { name: '保存昵称' });
+    const target = page.locator('.sc-taken[data-seat="3"]');
+    await expect(target).toContainText('3号玩家');
+    await target.tap();
+    await page.getByRole('button', { name: '10', exact: true }).tap();
+    await page.getByText(/确认给分/).tap();
+    await expect(guest.locator('.sc-me strong')).toHaveText('+10');
+
+    await target.tap();
+    await page.getByLabel('分数', { exact: true }).fill('8');
+    await change.tap();
+    await expect(input).toHaveValue('3号玩家');
+    await expect(save).toBeDisabled();
+    await input.fill('  ');
+    await expect(save).toBeDisabled();
+    await input.fill('小鱼');
+    await save.tap();
+    await expect(guest.getByRole('alert')).toContainText('昵称已有人使用');
+    await input.fill('橙子');
+    await save.tap();
+    await expect(change).toContainText('橙子');
+    await expect(guest.locator('.sc-me')).toHaveAttribute('data-seat', '3');
+    await expect(guest.locator('.sc-me strong')).toHaveText('+10');
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('给 橙子 记分');
+    await expect(page.locator('.sc-records li')).toContainText('橙子');
+    await expect(page.getByLabel('分数', { exact: true })).toHaveValue('8');
+    await page.getByText(/确认给分/).tap();
+    await expect(guest.locator('.sc-me strong')).toHaveText('+18');
+    await guest.reload();
+    await expect(change).toContainText('橙子');
+    await expect(guest.locator('.sc-me strong')).toHaveText('+18');
+    await expect(guest.locator('.sc-records li')).toHaveCount(2);
+    await change.tap();
+    await input.fill('不保存');
+    await guest.getByLabel('关闭').tap();
+    await expect(change).toContainText('橙子');
+    await expect(target).toContainText('橙子');
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await guest.close();
+  }
+});

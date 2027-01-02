@@ -87,7 +87,7 @@ export default function TableRoom({ code }: { code: string }) {
   const [network, setNetwork] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [panel, setPanel] = useState<'invite' | 'history' | 'pick' | Payment | null>(null);
+  const [panel, setPanel] = useState<'invite' | 'history' | 'pick' | 'rename' | { seat: number; ticket: string } | null>(null);
   const [notice, setNotice] = useState('');
   const close = () => { setPanel(null); setError(''); };
 
@@ -156,10 +156,14 @@ export default function TableRoom({ code }: { code: string }) {
   const me = room.players.find(p => p.seat === room.me?.seat);
   const others = room.players.filter(p => p !== me);
   const full = room.players.length === room.size;
-  const payment = panel && typeof panel === 'object' ? panel : null;
+  // Keep the selected seat fixed, but show the latest nickname while the sheet is open.
+  const target = typeof panel === 'object' ? panel : null;
+  const recipient = target && others.find(p => p.seat === target.seat);
+  const payment = target && recipient ? { to: recipient, ticket: target.ticket } : null;
+  const canRename = !!name.trim() && name.trim() !== me?.name && !busy;
   const invite = () => setPanel('invite');
 
-  async function submit(action: { seat: number } | { payment: Payment; points: number }) {
+  async function submit(action: { seat: number } | { nickname: string } | { payment: Payment; points: number }) {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -168,6 +172,10 @@ export default function TableRoom({ code }: { code: string }) {
         const nickname = name.trim();
         sync(await requestRoom('/' + code + '/seats', { seat: action.seat, name: nickname }));
         save('name', nickname);
+      } else if ('nickname' in action) {
+        sync(await requestRoom('/' + code + '/nickname', { name: action.nickname }));
+        save('name', action.nickname);
+        setNotice('昵称已更新');
       } else {
         const { payment: { ticket, to }, points } = action;
         sync(await requestRoom('/' + code + '/transfers', { ticket, to: to.seat, points }));
@@ -184,7 +192,7 @@ export default function TableRoom({ code }: { code: string }) {
   function give(to: Player) {
     if (!room?.me || busy) return;
     setError('');
-    setPanel({ to, ticket: room.me.ticket });
+    setPanel({ seat: to.seat, ticket: room.me.ticket });
   }
 
   return (
@@ -208,10 +216,17 @@ export default function TableRoom({ code }: { code: string }) {
       ) : (
         <div className="sc-row sc-status">
           <span><TeamOutlined /> {room.players.length}/{room.size} 已入座</span>
-          <span className="sc-mine">{me.name} · {me.seat} 号位</span>
+          <button className="sc-rename" aria-label="改名" disabled={busy} onClick={() => {
+            setName(me.name);
+            setError('');
+            setPanel('rename');
+          }}>
+            <span className="sc-mine">{me.name}</span>
+            <EditOutlined /> 改名
+          </button>
         </div>
       )}
-      {error && !payment && <p role="alert" className="sc-error">{error}</p>}
+      {error && !payment && panel !== 'rename' && <p role="alert" className="sc-error">{error}</p>}
       <RoundTable room={room} busy={busy || !!network} join={seat => void submit({ seat })} give={give}
         pick={() => others.length ? setPanel('pick') : invite()} invite={invite} />
       {me && (
@@ -230,6 +245,23 @@ export default function TableRoom({ code }: { code: string }) {
         </section>
       )}
       {!me && !full && <button className="sc-action sc-secondary" onClick={invite}><QrcodeOutlined /> 出示房间二维码</button>}
+      {panel === 'rename' && me && (
+        <Sheet title="修改昵称" busy={busy} close={close}>
+          <p className="sc-muted">最多 8 个字，不能和同桌的人重名。</p>
+          <form onSubmit={e => {
+            e.preventDefault();
+            if (canRename) void submit({ nickname: name.trim() });
+          }}>
+            <input className="sc-field sc-nickname" aria-label="新昵称" maxLength={8} placeholder="输入新昵称"
+              autoComplete="nickname" value={name} disabled={busy} onFocus={e => e.target.select()}
+              onChange={e => { setName(e.target.value); setError(''); }} />
+            {error && <p className="sc-error" role="alert">{error}</p>}
+            <button type="submit" className="sc-action sc-primary" disabled={!canRename}>
+              {busy ? '正在保存…' : '保存昵称'}
+            </button>
+          </form>
+        </Sheet>
+      )}
       {panel === 'invite' && <Invite close={close} code={code} />}
       {panel === 'history' && (
         <Sheet title="给分记录" close={close}>
