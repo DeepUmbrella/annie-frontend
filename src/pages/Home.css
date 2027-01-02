@@ -94,7 +94,7 @@
 
 .portal-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(14px, 1.5vw, 24px);
 }
 
@@ -117,6 +117,7 @@
 
 .portal-grid .chat { --accent: #79dff6; }
 .portal-grid .games { --accent: #94efc4; }
+.portal-grid .score { --accent: #d1f66c; }
 .portal-grid .docs { --accent: #ffbf94; }
 .portal-grid img {
   position: absolute;
@@ -154,7 +155,13 @@
   .portal-grid > a:hover img { scale: 1.08; }
 }
 
-@media (min-width: 761px) and (max-width: 1199px) {
+@media (min-width: 960px) and (max-width: 1439px) {
+  .portal-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .portal-grid > a { grid-column: span 2; }
+  .portal-grid > a:nth-child(n+4) { grid-column: span 3; }
+}
+@media (min-width: 761px) and (max-width: 959px) {
+  .portal-grid > a:last-child { grid-column: span 2; }
   .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1023px) {

@@ -1,0 +1,141 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const mobile = { viewport: { width: 375, height: 780 }, isMobile: true, hasTouch: true };
+test.use(mobile);
+
+async function center(button: Locator) {
+  const rect = (await button.boundingBox())!;
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+}
+
+async function swipe(page: Page, target: Locator) {
+  const cdp = await page.context().newCDPSession(page);
+  const start = await center(page.locator('.sc-me'));
+  const end = await center(target);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  for (let i = 1; i <= 6; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{
+      x: start.x + (end.x - start.x) * i / 6, y: start.y + (end.y - start.y) * i / 6,
+    }] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+test('窄屏可选择 2–8 人，拒绝无效房间号', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/score');
+  await page.getByText('创建房间').tap();
+  const minus = page.getByLabel('减少人数');
+  const plus = page.getByLabel('增加人数');
+  for (let i = 0; i < 2; i++) await minus.tap();
+  await expect(minus).toBeDisabled();
+  for (let i = 0; i < 6; i++) await plus.tap();
+  await expect(plus).toBeDisabled();
+  await expect(page.getByText('创建 8 人房')).toBeVisible();
+  await page.getByLabel('关闭').tap();
+  await page.getByText('加入房间').tap();
+  await page.getByLabel('房间号').fill('123');
+  await expect(page.getByRole('button', { name: '进入房间' })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('两台手机扫码入座、按座次滑动给分，刷新后仍能继续', async ({ page, browser }) => {
+  test.skip(process.env.E2E_SCORE !== '1', '需要启用 Redis 的主站 API');
+  await page.goto('/score');
+  await page.getByText('创建房间').tap();
+  await page.getByText('创建 4 人房').tap();
+  await page.getByLabel('昵称').fill('橙子');
+  await page.getByLabel('加入 1 号座位').tap();
+  await expect(page.locator('.sc-me')).toHaveAttribute('data-seat', '1');
+  await page.getByText('邀请', { exact: true }).tap();
+  const qr = await page.locator('.sc-qr canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.getByLabel('关闭').tap();
+
+  const peer = await browser.newPage({ ...mobile, viewport: { width: 320, height: 640 } });
+  try {
+    // Feed the actual invitation into a camera stream. Use the production QR decoder.
+    await peer.addInitScript(data => {
+      const video = async () => {
+        const img = new Image();
+        img.src = data;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        const stream = c.captureStream(15);
+        c.getContext('2d')!.drawImage(img, 0, 0);
+        return stream;
+      };
+      Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: video } });
+    }, qr);
+    await peer.goto(new URL('/score', page.url()).href);
+    await peer.getByText('加入房间').tap();
+    await peer.getByText('扫码加入').tap();
+    await expect(peer).toHaveURL(page.url());
+    await peer.getByLabel('昵称').fill('小鱼');
+    await peer.getByLabel('加入 2 号座位').tap();
+    await expect(peer.locator('.sc-me')).toHaveAttribute('data-seat', '2');
+    const target = page.locator('.sc-taken[data-seat="2"]');
+    await expect(target).toContainText('小鱼');
+    expect((await center(target)).x).toBeLessThan((await center(page.locator('.sc-me'))).x);
+    expect((await center(peer.locator('[data-seat="1"]'))).x).toBeGreaterThan((await center(peer.locator('.sc-me'))).x);
+    await swipe(page, page.locator('[data-seat="3"]'));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await swipe(page, target);
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('给 小鱼 记分');
+    await page.getByRole('button', { name: '20', exact: true }).tap();
+    await page.getByLabel('关闭').tap();
+    await expect(page.locator('.sc-me strong')).toHaveText('0');
+    await swipe(page, target);
+    await page.getByLabel('分数', { exact: true }).fill('0');
+    await expect(page.getByText(/确认给分/)).toBeDisabled();
+    await page.getByLabel('分数', { exact: true }).fill('37');
+    await page.getByText(/确认给分/).tap();
+    await expect(page.locator('.sc-me strong')).toHaveText('-37');
+    await expect(peer.locator('.sc-me strong')).toHaveText('+37');
+    await peer.reload();
+    await expect(peer.locator('.sc-me strong')).toHaveText('+37');
+    await swipe(peer, peer.locator('[data-seat="1"]'));
+    await peer.getByRole('button', { name: '5', exact: true }).tap();
+    await peer.getByText(/确认给分/).tap();
+    await expect(page.locator('.sc-me strong')).toHaveText('-32');
+    await expect(peer.locator('.sc-me strong')).toHaveText('+32');
+    await expect(page.locator('.sc-records li')).toHaveCount(2);
+    expect(await peer.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await peer.close();
+  }
+});
+
+test('相机不可用时可从相册识别，也可输入房间号', async ({ page, browser }) => {
+  test.skip(process.env.E2E_SCORE !== '1', '需要启用 Redis 的主站 API');
+  await page.goto('/score');
+  await page.getByText('创建房间').tap();
+  await page.getByLabel('增加人数').tap();
+  await page.getByText('创建 5 人房').tap();
+  await page.getByText('出示房间二维码').tap();
+  const file = await page.locator('.sc-qr').screenshot();
+  const guest = await browser.newPage(mobile);
+  try {
+    await guest.addInitScript(() => {
+      Object.defineProperty(navigator, 'mediaDevices', { value: undefined });
+    });
+    await guest.goto(new URL('/score', page.url()).href);
+    await guest.getByText('加入房间').tap();
+    await guest.getByText('扫码加入').tap();
+    await expect(guest.getByText(/无法使用相机/)).toBeVisible();
+    await guest.locator('input[type="file"]').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: file });
+    await expect(guest).toHaveURL(page.url());
+    await expect(guest.locator('.sc-empty')).toHaveCount(5);
+    await guest.getByLabel('加入 5 号座位').tap();
+    await expect(guest.locator('.sc-me')).toHaveAttribute('data-seat', '5');
+    await guest.getByLabel('返回计分首页').tap();
+    await guest.getByText('加入房间').tap();
+    await guest.getByLabel('房间号').fill(page.url().split('/').pop()!);
+    await guest.getByRole('button', { name: '进入房间' }).tap();
+    await expect(guest.locator('.sc-me')).toHaveAttribute('data-seat', '5');
+  } finally {
+    await guest.close();
+  }
+});

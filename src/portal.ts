@@ -3,6 +3,7 @@ export const navigation = [
   { label: 'Annie 对话', to: '/chat' },
   { label: '博客', to: '/blog' },
   { label: '游戏', to: '/games' },
+  { label: '计分', to: '/score' },
   { label: '技术专题', to: '/features' },
   { label: '文档', to: '/docs' },
   { label: '关于', to: '/contact' },
@@ -16,6 +17,10 @@ export const applications = [
   {
     name: '游戏', to: '/games', art: 'games',
     description: '试玩网页游戏，观看实机演示。', action: '进入游戏厅',
+  },
+  {
+    name: '圆桌计分', to: '/score', art: 'score',
+    description: '扫码入座，滑动给分。', action: '打开计分桌',
   },
   {
     name: '技术专题', to: '/features', art: 'topics',

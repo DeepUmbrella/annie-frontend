@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { ConfigProvider, Layout } from 'antd';
@@ -17,6 +18,8 @@ import Profile from './pages/Profile';
 import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
 import './index.css';
+
+const Score = lazy(() => import('./pages/Score'));
 
 function PortalLayout() {
   return (
@@ -71,6 +74,7 @@ function App() {
       }}>
         <Router>
           <Routes>
+            <Route path="/score/:code?" element={<Suspense fallback={<div className="grid min-h-screen place-items-center">正在打开计分桌…</div>}><Score /></Suspense>} />
             <Route path="/games/:gameId" element={<GamePlayer />} />
             <Route element={<PortalLayout />}>
               <Route path="/" element={<Home />} />

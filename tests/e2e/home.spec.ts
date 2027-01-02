@@ -20,6 +20,7 @@ test('个人博客首页保留开发笔记、Annie 对话和其他栏目', async
   const apps = page.getByRole('region', { name: '博客栏目' });
   await expect(apps.getByRole('link', { name: /技术专题/ })).toHaveAttribute('href', '/features');
   await expect(apps.getByRole('link', { name: /Annie 对话/ })).toHaveAttribute('href', '/chat');
+  await expect(apps.getByRole('link', { name: /圆桌计分/ })).toHaveAttribute('href', '/score');
   await expect(apps.getByRole('link', { name: /进入游戏厅/ })).toHaveAttribute('href', '/games');
   await expect(apps.getByRole('link', { name: /开发者文档/ })).toHaveAttribute('href', '/docs');
   await page.getByRole('link', { name: '开发笔记' }).click();
@@ -59,6 +60,7 @@ test('窄屏主导航支持键盘关闭和站内跳转', async ({ page }) => {
   await menu.click();
   const nav = page.getByRole('navigation', { name: '主导航' });
   await expect(page.locator('a[href*="rooms.linany.com"]')).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: '计分' })).toHaveAttribute('href', '/score');
   await expect(nav.getByRole('link', { name: '博客' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.keyboard.press('Escape');
